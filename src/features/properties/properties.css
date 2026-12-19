@@ -1,0 +1,20 @@
+.property-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 15px; }
+.portfolio-card-list .property-grid { padding: 0 15px; }
+.property-card { overflow: hidden; max-width: 560px; }
+.property-image { position: relative; }
+.property-image > .badge { position: absolute; top: 12px; right: 12px; }
+.property-visual { position: relative; min-height: 150px; aspect-ratio: 2 / 1; overflow: hidden; background: radial-gradient(ellipse, #dfe0e2, #f0f0f1); }
+.dialog .property-visual { border-radius: 11px; max-height: 240px; }
+.property-photo { position: absolute; display: block; top: 50%; width: 300%; max-width: none; height: auto; transform: translateY(-50%); }
+.property-photo-0 { left: 0; }
+.property-photo-1 { left: -100%; }
+.property-photo-2 { left: -200%; }
+.property-body { display: grid; gap: 9px; padding: 15px; }
+.property-type { font-size: 12px; color: var(--green); font-weight: 720; }
+.property-location { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.property-kpis, .property-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.property-kpis > div, .property-facts > div { display: grid; gap: 4px; border-radius: 9px; padding: 9px; background: #f5f5f6; }
+.property-kpis span, .property-facts span { color: var(--muted); font-size: 11px; }
+.property-kpis strong { font-size: 18px; }
+.property-card progress { width: 100%; height: 7px; accent-color: #6e7076; }
+.property-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
