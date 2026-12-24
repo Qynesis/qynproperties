@@ -49,6 +49,13 @@ for(const [country,city,shop,price,rent,lease] of [
 export function money(country:string,amount:number) {
   return currencies[country]+' '+amount.toLocaleString('en-US')
 }
+export const providers:Record<string,string>={canopy:'Canopy Homes',creek:'Creek Properties',olaya:'Olaya Homes'}
+const publishers:Record<string,string>={
+  dhanmondi:'canopy',purbachal:'canopy',nexus:'canopy',canopy:'canopy',river:'canopy',greenfield:'canopy',arcade:'canopy',garden:'canopy',
+  'dhaka-house':'canopy',bay:'canopy',marina:'creek',palm:'creek',creek:'creek',dunes:'creek',
+  'Reem-shop':'creek','Reem-rent':'creek','Reem-lease':'creek',olaya:'olaya',jeddah:'olaya',riyadh:'olaya',safa:'olaya',
+  'Malqa-shop':'olaya','Malqa-rent':'olaya','Malqa-lease':'olaya'
+}
 export const listings=inventory.map(item=>{
   const {type,intent,country}=item
   const home=type==='Flat'||type==='House'
@@ -62,6 +69,6 @@ export const listings=inventory.map(item=>{
   const extra=hotel?[3,5]:home?[7,6]:[]
   const photos=[...new Set([item.photo,...extra.map(i=>'/region-'+i+'.webp')])]
   const videos=item.videos??(home||hotel?[{title:'Photo tour',src:'/'+type.toLowerCase()+'.webm'}]:[])
-  return {...item,group,price,amenities,photos,videos,bedrooms:item.bedrooms??0}
+  return {...item,provider:publishers[item.id]!,group,price,amenities,photos,videos,bedrooms:item.bedrooms??0}
 })
 export type Listing=typeof listings[number]

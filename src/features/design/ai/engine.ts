@@ -189,7 +189,7 @@ export function respond(input: string, ctx: Ctx): Reply {
     return out([action('request_leave', 'Leave request', [f('employee', 'Employee', who, ds.employees.map((e) => e.name)), f('type', 'Type', /sick/.test(l) ? 'Sick leave' : /casual/.test(l) ? 'Casual leave' : 'Annual leave', ['Annual leave', 'Sick leave', 'Casual leave']), f('dates', 'Dates', findDay(s) || '14 Dec'), f('days', 'Days', (l.match(/(\d+)\s*days?/)?.[1]) ?? '1')])])
   }
   if (/\b(hire|onboard|add (an |a new )?(employee|staff)|new (employee|staff member))\b/.test(l) && !isQuestion) {
-    const name = personName(s, /(?:hire|onboard|employee|staff(?: member)?)[:\s]+([A-Z][\w.]*(?:\s+[A-Z][\w.]*){0,2})/) || 'New employee'
+    const name = personName(s, /(?:[Hh]ire|[Oo]nboard|[Ee]mployee|[Ss]taff(?: member)?)[:\s]+([A-Z][\w.]*(?:\s+[A-Z][\w.]*){0,2})/) || 'New employee'
     const role = (s.match(/\bas (?:an? )?([\w\s()-]+?)(?:\s+(?:in|at|for|on|with|from)\b|[,.]|$)/i)?.[1] ?? 'Technician').trim()
     return out([action('add_employee', 'Add employee & start onboarding', [f('name', 'Full name', name), f('role', 'Role', cap(role)), f('dept', 'Department', deptOf(role), D.departments), f('salary', 'Monthly salary (৳)', String(findAmount(s) || 35000))])])
   }
@@ -267,7 +267,7 @@ export function respond(input: string, ctx: Ctx): Reply {
     const by = D.hireStages.map((st) => `${st}: **${ds.candidates.filter((c) => c.stage === st).length}**`).join(' · ')
     return out([{ t: 'text', md: `**Recruitment pipeline** — ${by}.` }, { t: 'table', head: ['Candidate', 'Role', 'Stage', 'Score'], rows: ds.candidates.map((c) => [c.name, c.role, c.stage, String(c.score)]) }])
   }
-  if (/\b(unpaid|haven'?t paid|not paid|overdue|arrears|owe|owes|behind|outstanding|due)\b/.test(l)) {
+  if (/\b(unpaid|ha(?:s|ve)n'?t paid|didn'?t pay|not paid|overdue|arrears|owe|owes|behind|outstanding|due)\b/.test(l)) {
     const list = ds.invoices.filter((i) => !i.credit && i.paid < i.total)
     memory.tenants = [...new Set(list.map((i) => i.tenant))]
     const total = list.reduce((a, i) => a + i.total - i.paid, 0)
@@ -368,4 +368,10 @@ export function execute(kind: ActionKind, fields: Field[], update: Update): { re
       return { result: `**${name}** approved${v.comment ? ` — "${v.comment}"` : ''}. It will post to accounting tonight.`, to: '/deposits' }
     }
   }
+}
+
+/** Live detection used by the work-order form as the user types. */
+export function detectWorkOrder(text: string, ds: DesignState) {
+  const cat = category(text)
+  return { category: cat, priority: priority(text), title: issueTitle(text), where: findUnit(text), due: findDay(text), who: findPerson(text, ds), confident: cat !== 'General' }
 }

@@ -15,12 +15,12 @@ export default function Copilot({ screen }: { screen: Screen }) {
   const [selection, setSelection] = useState(dataSections[0]?.key ?? '')
   const selected = dataSections.find((item) => item.key === selection)
   return <div className="feature-page page-enter">
-    <PageHeading title={screen.title} description="Ask about current records, workflow queues, and open balances." actions={screen.key === 'ai-home' && <Link className="button secondary" to="/copilot"><Sparkles size={16} /> Open Copilot</Link>} />
+    <PageHeading title={screen.title} description="Ask about current records, workflow queues, and open balances." actions={screen.key === 'home' && <Link className="button secondary" to="/copilot"><Sparkles size={16} /> Open Copilot</Link>} />
     {selected && <section className="card feature-card">
       <label className="assistant-module">Section<select value={selection} onChange={(event) => setSelection(event.target.value)}>{dataSections.map((item) => <option key={item.key} value={item.key}>{item.title}</option>)}</select></label>
       <SectionAssistant key={selection} screen={selected} />
       <Link className="text-link" to={selected.path}>Open {selected.title} <ArrowRight size={15} /></Link>
     </section>}
-    {screen.key === 'ai-home' && <section><h2>Workspace apps</h2><div className="app-grid">{apps.filter((item) => !item.nested && item.key !== 'ai-home').map(({ key, path, title, icon: Icon }) => <Link className="card app-link" key={key} to={path}><span className="icon-tile mint"><Icon size={17} /></span><strong>{title}</strong><ArrowRight size={15} /></Link>)}</div></section>}
+    {screen.key === 'home' && <section><h2>Workspace apps</h2><div className="app-grid">{apps.filter((item) => !item.nested && item.key !== 'home').map(({ key, path, title, icon: Icon }) => <Link className="card app-link" key={key} to={path}><span className="icon-tile mint"><Icon size={17} /></span><strong>{title}</strong><ArrowRight size={15} /></Link>)}</div></section>}
   </div>
 }

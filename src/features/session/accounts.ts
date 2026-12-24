@@ -1,5 +1,9 @@
+import type { Workspace } from './workspaces'
+
 export type Area = 'workspace' | 'platform' | 'portal' | 'public'
 export type Account = {
+  managedBy?: string
+  workspace?: Workspace
   id: string
   name: string
   role: string
@@ -26,8 +30,8 @@ export const accounts = [
   account('procurement-officer', 'Farzana Noor', 'Procurement Officer', 'workspace', '/procurement', ['procurement', 'maintenance']),
   account('hr-manager', 'Ayesha Sultana', 'HR Manager', 'workspace', '/hr', ['people']),
   account('app-owner', 'Alex Morgan', 'App Owner', 'platform', '/platform/owner', ['*']),
-  account('super-admin', 'Arif Rahman', 'Super Admin', 'platform', '/platform', ['platform-overview', 'organizations', 'plans', 'access']),
-  account('support-lead', 'Jamal Hossain', 'Support Lead', 'platform', '/platform/organizations', ['platform-overview', 'organizations', 'access']),
+  account('super-admin', 'Arif Rahman', 'Super Admin', 'platform', '/platform', ['platform-overview', 'erp-solutions', 'organizations', 'plans', 'access']),
+  account('support-lead', 'Jamal Hossain', 'Support Lead', 'platform', '/platform/organizations', ['platform-overview', 'erp-solutions', 'organizations', 'access']),
   account('platform-billing', 'Anika Zaman', 'Billing', 'platform', '/platform/plans', ['platform-overview', 'plans']),
   account('security-analyst', 'Nabil Reza', 'Security Analyst', 'platform', '/platform/access', ['platform-overview', 'access'], false),
   account('engineer', 'Dina Alam', 'Engineer (read-only)', 'platform', '/platform', ['platform-overview', 'organizations', 'access'], false),
@@ -45,6 +49,12 @@ export function findAccount(id: string) {
 }
 
 export function allows(account: Account, area: Area, key: string, group: string) {
+  if (key === 'hotel-admin') return account.workspace?.service === 'hotel' && account.access.includes(key)
+  if (area === 'workspace') {
+    const hotel = account.workspace?.service === 'hotel'
+    if (group === 'hospitality' && !hotel) return false
+    if (hotel && !account.access.includes(group) && !account.access.includes(key)) return false
+  }
   return area === 'public' || (account.area === area && (key === 'chat' && area === 'workspace' || account.access.includes('*') || account.access.includes(key) || account.access.includes(group)))
 }
 

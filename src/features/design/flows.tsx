@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { leaseDate, leaseMoney } from '../leasing/leaseTerms'
+import { today } from '../billing/ledger'
+import { downloadText } from '../../shared/lib/download'
+import { lazy, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Bell, Box, CalendarDays, Check, CornerDownLeft, CreditCard, FileText, Lock, Plus, ReceiptText, Search, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { notifications, unitOwners } from './data'
@@ -7,6 +10,9 @@ import { applyPayment, useStore } from './store'
 import { screens } from '../../app/navigation'
 import { allows } from '../session/accounts'
 import { useSession } from '../session/session'
+
+const LeaseFlow = lazy(() => import('../leasing/LeaseFlow').then(m => ({ default: m.LeaseFlow })))
+const WorkOrderFlow = lazy(() => import('../maintenance/WorkOrderFlow').then(m => ({ default: m.WorkOrderFlow })))
 
 const dayMap: Record<string, number> = { 'Sat 13': 13, 'Sun 14': 14, 'Mon 15': 15, 'Tue 16': 16 }
 
@@ -21,7 +27,8 @@ export function FlowHost({ flow, close }: { flow: Flow; close: () => void }) {
     case 'archive': return <Archive unit={flow.unit} close={close} />
     case 'supportAccess': return <SupportAccess org={flow.org} close={close} />
     case 'recordPayment': return <RecordPayment tenant={flow.tenant} close={close} />
-    case 'newLease': return <NewLease close={close} />
+    case 'newLease': return <LeaseFlow key={flow.id} id={flow.id} renew={flow.renew} close={close} />
+    case 'workOrder': return <WorkOrderFlow where={flow.where} title={flow.title} onCreated={flow.onCreated} close={close} />
     case 'form': return <FormFlow flow={flow} close={close} />
   }
 }
@@ -226,20 +233,35 @@ function EndLease({ id, close }: { id: string; close: () => void }) {
   const lease = ds.leases.find((l) => l.id === id)
   const [reason, setReason] = useState('Tenant relocating')
   const [confirm, setConfirm] = useState('')
+  const [moveOut, setMoveOut] = useState(today())
+  const [notice, setNotice] = useState(today())
+  const [cost, setCost] = useState('0')
   if (!lease) return null
   const unitCode = lease.unit.split(' ').pop() ?? lease.unit
-  const phrase = `END ${unitCode}`
-  const deductions = lease.id === 'LS-0204' ? 5300 : 0
-  return <Modal title="End this lease early?" icon={<FileText size={20} />} tone="red" context="Leasing · termination → inspection → deposit settlement" onClose={close}
-    footer={<><button className="ds-btn" onClick={close}>Keep lease</button><button className="ds-btn red" disabled={confirm.trim().toUpperCase() !== phrase} onClick={() => {
-      update((d) => { const l = d.leases.find((x) => x.id === id); if (l) l.status = 'Ended' })
-      ui.toast(`${lease.id} ended · settlement sent to ${lease.tenant} for consent`); close()
+  const phrase = ('END ' + unitCode).toUpperCase()
+  const held = lease.terms?.depositPaid ?? lease.deposit
+  const deductions = Number(cost)
+  const valid = !!moveOut && !!notice && notice<=moveOut && moveOut<=today() && deductions>=0 && deductions<=held && Number.isInteger(Math.round(deductions*10000)/100)
+  const beforeStart = moveOut < leaseDate(lease.start)
+  return <Modal title="End lease" icon={<FileText size={20}/>} tone="red" context="Leasing · settlement review" onClose={close}
+    footer={<><button className="ds-btn" onClick={close}>Keep lease</button><button className="ds-btn red" disabled={!valid||confirm.trim().toUpperCase()!==phrase} onClick={()=>{
+      update(d=>{
+        const record=d.leases.find(x=>x.id===id)
+        if(!record)return
+        record.status='Ended'
+        record.terms?.events.unshift([moveOut,beforeStart?'Cancelled before start':'Ended',reason,'Notice '+notice,'Deductions '+leaseMoney(record,deductions),'Refund due '+leaseMoney(record,held-deductions)].join(' · '))
+      })
+      ui.toast(lease.id+' ended · review existing invoices separately')
+      close()
     }}>End lease</button></>}>
-    <Summary rows={[['Lease', `${lease.id} · ${lease.tenant} · ${lease.unit}`], ['Notice given', <>15 Oct · 2 months <Check size={14} /></>], ['Move-out', '15 Dec 2026']]} />
-    <label className="ds-label">Reason<select className="ds-input" value={reason} onChange={(e) => setReason(e.target.value)}>{['Tenant relocating', 'Business closed', 'Breach of lease', 'Mutual agreement'].map((r) => <option key={r}>{r}</option>)}</select></label>
-    <Summary rows={[['Deposit held', taka(lease.deposit)], ['Deductions (inspection)', '– ' + taka(deductions).replace('– ', ''), 'red'], [<strong>Refund</strong>, <strong>{taka(lease.deposit - deductions)}</strong>]]} />
-    <Note tone="red" icon={<Bell size={16} />}>This will stop future invoices, mark {unitCode} as 'available' and send the settlement to the tenant for consent. It can't be undone.</Note>
-    <label className="ds-label">Type <b>{phrase}</b> to confirm<input className="ds-input" placeholder={phrase} value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+    <Summary rows={[['Lease',lease.id+' · '+lease.tenant+' · '+lease.unit],['Original end',lease.end]]}/>
+    <label className="ds-label">Reason<select className="ds-input" value={reason} onChange={e=>setReason(e.target.value)}>{['Tenant relocating','Business closed','Breach of lease','Mutual agreement','Term complete'].map(r=><option key={r}>{r}</option>)}</select></label>
+    <label className="ds-label">Notice given<input className="ds-input" type="date" max={moveOut} value={notice} onChange={e=>setNotice(e.target.value)}/></label>
+    <label className="ds-label">Move-out or cancellation date<input className="ds-input" type="date" max={today()} value={moveOut} onChange={e=>setMoveOut(e.target.value)}/></label>
+    <label className="ds-label">Inspection deductions<input className="ds-input" type="number" min="0" max={held} step=".01" value={cost} onChange={e=>setCost(e.target.value)}/></label>
+    <Summary rows={[['Deposit received',leaseMoney(lease,held)],['Refund due',leaseMoney(lease,held-deductions)]]}/>
+    <Note tone="red" icon={<Bell size={16}/>}>{beforeStart?'This cancels the lease before its start date. ':''}Existing invoice drafts and issued invoices remain in the register. No funds are transferred.</Note>
+    <label className="ds-label">Type <b>{phrase}</b> to confirm<input className="ds-input" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
   </Modal>
 }
 
@@ -289,30 +311,6 @@ function RecordPayment({ tenant, close }: { tenant: string; close: () => void })
     <label className="ds-label">Method</label>
     <Choice items={['Bank transfer', 'Mobile wallet', 'Cash', 'Cheque']} value={method} onChange={setMethod} />
     <p className="ds-muted small">Posting creates a balanced journal entry and emails a receipt. Posted payments can only be reversed, not edited.</p>
-  </Modal>
-}
-
-// ---------- New lease ----------
-function NewLease({ close }: { close: () => void }) {
-  const { update } = useStore()
-  const ui = useUI()
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    const tenant = String(f.get('tenant')).trim(); const unit = String(f.get('unit')).trim(); const rent = Number(f.get('rent'))
-    if (!tenant || !unit || !rent) return
-    update((d) => { d.leases.unshift({ id: 'LS-' + (330 + d.leases.length).toString().padStart(4, '0'), tenant, unit, rent, start: String(f.get('start')), end: 'Dec 2027', status: 'Draft', deposit: rent * 2 }) })
-    ui.toast(`Lease drafted for ${tenant} · sent for e-signature`); close()
-  }
-  return <Modal title="New lease" icon={<Plus size={20} />} context="Leasing · draft → sign → invoice schedule" onClose={close}
-    footer={<><button className="ds-btn" onClick={close}>Cancel</button><button className="ds-btn dark" form="new-lease">Create lease</button></>}>
-    <form id="new-lease" className="ds-form grid2" onSubmit={submit}>
-      <label className="ds-label">Tenant<input className="ds-input" name="tenant" required placeholder="e.g. Farzana Akter" /></label>
-      <label className="ds-label">Unit<input className="ds-input" name="unit" required placeholder="e.g. Lakeview B 6C" /></label>
-      <label className="ds-label">Monthly rent (৳)<input className="ds-input" name="rent" type="number" min={1} required defaultValue={85000} /></label>
-      <label className="ds-label">Start<select className="ds-input" name="start">{['Jan 2027', 'Feb 2027', 'Mar 2027'].map((m) => <option key={m}>{m}</option>)}</select></label>
-    </form>
-    <p className="ds-muted small">Deposit defaults to 2 months' rent. Invoices are generated on the 1st from the lease schedule.</p>
   </Modal>
 }
 
@@ -391,10 +389,4 @@ export function Notifications({ close }: { close: () => void }) {
       <Icon size={18} className={`text-${notifTone[n.icon as keyof typeof notifTone]}`} /><div><p><b>{n.title}</b>{n.text && ` · ${n.text}`}</p><small>{n.sub}</small></div><time>{n.time}</time></li> })}
       {!list.length && <li className="ds-muted">No notifications in this category.</li>}</ul>
   </Modal>
-}
-
-export function downloadText(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Hotel } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { allows } from '../features/session/accounts'
 import { useSession } from '../features/session/session'
@@ -27,6 +27,7 @@ export function Features() {
     </button>
     <nav id={id} ref={panel} popover="auto" aria-label="Features" className="feature-panel"
       onToggle={event => setOpen(event.currentTarget.matches(':popover-open'))}>
+      <section><h2>Get started</h2><NavLink to="/signup"><Hotel size={17}/>ERP signup</NavLink></section>
       {navGroups.map(section => {
         const items = links.filter(s => section.groups.includes(s.group))
         return items.length > 0 && <section key={section.title}>

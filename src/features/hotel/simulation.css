@@ -1,0 +1,37 @@
+.sim-controls,.sim-time{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sim-controls button[aria-pressed=true]{background:#137955;color:#fff;border-color:transparent}
+.sim-controls select.ds-input{width:78px}
+.sim-controls span{margin-left:auto;font-size:13px}
+.sim-board{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,27%);border-radius:22px;background:#142939;color:white;overflow:hidden}
+.sim-view{padding:clamp(12px,2vw,28px);background:linear-gradient(150deg,#355f70,#152738 75%)}
+.sim-view[data-evening=true]{background:linear-gradient(155deg,#825763,#272748 70%)}
+.sim-time{justify-content:space-between;font-size:13px;margin-bottom:16px}
+.sim-time strong,.sim-stats>strong{font-size:32px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.sim-building{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:#0b1b2c;padding:6px;border-radius:13px}
+.sim-suite{color:#8eb6c8;background:#253d50;border-radius:6px;overflow:hidden}
+.sim-suite[data-state=Occupied]{color:#ffd792;background:#685041}
+.sim-suite[data-state=Reserved]{color:#93bdfd;background:#2a477d}
+.sim-suite[data-state=Cleaning]{color:#bba8f8;background:#554080}
+.sim-suite[data-state=Blocked]{filter:grayscale(1);opacity:.63}
+.sim-suite[data-focus=true]{outline:2px solid #7fffd3}
+.sim-suite svg{width:100%;display:block;max-height:90px}
+.sim-suite>div{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:6px 9px;font-size:12px;flex-wrap:wrap}
+.sim-suite b{color:white}
+.sim-message{margin:18px 0 0;font-size:15px;font-weight:600;min-height:2.5em}
+.sim-stats{padding:24px;align-self:center}
+.sim-stats h2{font-size:17px;color:white;margin:0 0 20px}
+.sim-stats :is(dt,small){font-size:13px;color:#bccece}
+.sim-stats dd{font-size:18px;margin:5px 0 15px;font-weight:600}
+.sim-meter{margin:10px 0;background:#ffffff24;border-radius:6px;overflow:hidden}
+.sim-meter div{height:7px;background:#66dfad}
+.sim-player{padding:16px}
+.sim-player input{width:100%;margin:14px 0 0;accent-color:#147853}
+@keyframes sim-enter{from{transform:translateX(-20px);opacity:0}}
+@keyframes sim-clean{to{transform:translateX(13px)}}
+@media(prefers-reduced-motion:no-preference){
+ .sim-guest,.sim-message,.sim-stats>strong{animation:sim-enter .45s ease-out}
+ .sim-sweep{animation:sim-clean .8s ease-in-out alternate 5}
+ .sim-suite,.sim-meter div{transition:all .55s ease}
+}
+@media(max-width:900px){.sim-board{grid-template-columns:minmax(0,1fr)}.sim-stats{padding:15px}.sim-stats dl{display:grid;grid-template-columns:1fr auto;gap:8px}.sim-stats dd{margin:0;font-size:14px}.sim-stats h2{margin:0}}
+@media(max-width:560px){.sim-building{gap:3px;padding:4px}.sim-suite>div{padding:5px 1px;flex-direction:column;font-size:10px}.sim-controls{gap:5px}.sim-controls .ds-btn{font-size:12px;padding-inline:9px}.sim-player{padding:10px}.sim-time strong{font-size:24px}.sim-suite span{color:white}}

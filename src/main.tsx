@@ -7,6 +7,7 @@ import './shared/styles/base.css'
 import './shared/styles/theme.css'
 import './features/design/design.css'
 import './features/design/v3.css'
+import './features/design/mobile.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>,

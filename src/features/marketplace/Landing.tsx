@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Download, Heart, Images, MapPin, Search, Building2, Trees, Store, LayoutGrid, BriefcaseBusiness, House, Hotel, SlidersHorizontal } from 'lucide-react'
 import { listings, currencies, groups, type Listing } from './catalog'
+import { openFor, publicListings, type MarketItem } from './channel'
 import { Dialog } from '../../shared/ui/Dialog'
 import { Features } from '../../app/Features'
-import { available, dateAfter, localToday } from './availability'
+import { service } from './requests/api'
+import { dateAfter, localToday } from './availability'
 import './landing.css'
+import './order.css'
 
 const categories = [['All properties',LayoutGrid],['Flat',Building2],['House',House],['Hotel',Hotel],['Land',Trees],['Shop',Store],['Office',BriefcaseBusiness]] as const
 
@@ -101,7 +104,15 @@ export function Landing({workspace}:{workspace:string}){
   function browse(){
     results.current?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   }
-  const matches=listings.filter(l=>(!datesSelected || (validDates && arrival>=localToday(l.country) && available(l.id,arrival,departure))) &&
+  const [blocked,setBlocked]=useState<string[]>([])
+  useEffect(()=>{
+    let live=true
+    if(datesSelected&&validDates)service({action:'availability',start:arrival,end:departure}).then(r=>r.json()).then(d=>{if(live)setBlocked(d.blocked)}).catch(()=>{if(live)setBlocked([])})
+    return ()=>{live=false}
+  },[datesSelected,validDates,arrival,departure])
+  // Listings published by hotel and property ERPs on Qynesis appear next to the sample catalogue.
+  const all:MarketItem[]=[...listings,...publicListings()]
+  const matches=all.filter(l=>(!datesSelected || (validDates && arrival>=localToday(l.country) && !blocked.includes(l.id) && openFor(l,arrival,departure))) &&
     (!country||l.country===country) && (!beds || l.bedrooms>=beds) &&
     (!params.has('video')||l.videos.length>0) && (!amenity||l.amenities.includes(amenity)) &&
     (!budget || (l.amount>=Number(params.get('min')) && (!params.get('max')||l.amount<=Number(params.get('max'))))) &&
@@ -112,9 +123,12 @@ export function Landing({workspace}:{workspace:string}){
     <header>
       <Link className="estate-logo" to="/marketplace"><House size={25} strokeWidth={2.4}/>Qynesis</Link>
       <Features/>
+      <Link className="rq-entry" to="/requests">Requests</Link>
+      <Link className="invest-entry" to="/invest">Invest <ArrowUpRight size={15}/></Link>
       <button className="estate-saved" aria-pressed={favorites} onClick={()=>{filter('saved',favorites?'':'1');browse()}}><Heart size={18} fill={favorites?'currentColor':'none'}/> Saved ({saved.length})</button>
       <Link className="estate-work" to={workspace}>{workspace==='/demo'?'Accounts':'Workspace'}<ArrowUpRight size={17}/></Link>
     </header>
+    <div className="erp-invite">Manage a hotel or property? <Link to="/signup">Sign up for ERP <ArrowUpRight size={14}/></Link></div>
     <section className="estate-hero" style={{['--scene' as string]:country==='UAE'?'url(/region-0.webp)':country==='Saudi Arabia'?'url(/region-2.webp)':'url(/estate-0.webp)'}}>
       <div className="estate-kicker">Bangladesh · UAE · Saudi Arabia</div>
       <h1>Find your place<br/><em>{country ? 'in '+(country==='UAE'?'the UAE':country)+'.' : 'or your next stay.'}</em></h1>
@@ -136,11 +150,11 @@ export function Landing({workspace}:{workspace:string}){
       {intent==='Stay' && <div className="market-filters stay-search">
         <label>Check-in<input type="date" min={localToday(country||'Saudi Arabia')} value={arrival} onChange={e=>filter('in',e.target.value)}/></label>
         <label>Check-out<input type="date" min={arrival && Number.isFinite(Date.parse(arrival)) ? dateAfter(arrival) : localToday(country||'Saudi Arabia')} value={departure} onChange={e=>filter('out',e.target.value)}/></label>
-        <small>{datesSelected && !validDates?'Select a check-out after check-in.':'One room · Up to two guests · Demo availability on this device'}</small>
+        <small>{datesSelected && !validDates?'Select a check-out after check-in.':'One room · Up to two guests · Provider confirmation required'}</small>
       </div>}
       {expanded && <div className="market-filters">
         <label>Bedrooms<select value={beds} onChange={e=>filter('beds',e.target.value)}><option value="0">Any</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n}+</option>)}</select></label>
-        <label>Amenity<select value={amenity} onChange={e=>filter('amenity',e.target.value)}><option value="">All amenities</option>{Array.from(new Set(listings.flatMap(l=>l.amenities))).map(a=><option key={a}>{a}</option>)}</select></label>
+        <label>Amenity<select value={amenity} onChange={e=>filter('amenity',e.target.value)}><option value="">All amenities</option>{Array.from(new Set(all.flatMap(l=>l.amenities))).map(a=><option key={a}>{a}</option>)}</select></label>
         <label><input type="checkbox" checked={params.has('video')} onChange={e=>filter('video',e.target.checked?'1':'')}/> Video available</label>
         {budget ? <>
           {['min','max'].map(key=><label key={key}>{key==='min'?'Min':'Max'} {currency} {intent==='Stay'?'/ night':intent==='Lease'?'/ year':intent==='Rent'?'/ month':''}<input type="number" min="0" value={params.get(key)||''} placeholder="Any" onChange={e=>filter(key,e.target.value)}/></label>)}
@@ -155,7 +169,7 @@ export function Landing({workspace}:{workspace:string}){
         const liked=saved.includes(item.id)
         return <article key={item.id}>
           <Link state={{back:'/marketplace?'+params.toString()}} to={'/marketplace/listing/'+item.id+(datesSelected && validDates?'?in='+arrival+'&out='+departure:'')}>
-            <div className="estate-photo"><img src={item.photo} alt={item.unit} loading="lazy"/><span>{item.intent==='Stay'?'Hotel stay':'For '+item.intent.toLowerCase()}</span>{!!item.videos.length && <small>▶ Video</small>}</div>
+            <div className="estate-photo"><img src={item.photo} alt={item.unit} loading="lazy"/><span>{item.intent==='Stay'?'Hotel stay':'For '+item.intent.toLowerCase()}</span>{item.channel&&<em className="estate-direct">Direct · {item.channel.org}</em>}{!!item.videos.length && <small>▶ Video</small>}</div>
             <h3>{item.unit}</h3><p><MapPin size={15}/>{item.building.location} · {item.country}</p>
             <p>{item.type} · {item.size}{item.bedrooms>0 && ' · '+item.bedrooms+' BR'}</p>
           </Link>

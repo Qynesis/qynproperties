@@ -1,3 +1,4 @@
+import { ClientInvoices } from '../billing/ClientInvoices'
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Building2, CalendarDays, CircleDollarSign, Download, Wrench } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -43,6 +44,7 @@ export default function Portal({ screen }: { screen: Screen }) {
       ? <button className="button secondary" onClick={() => downloadCsv('qynesis-owner-statement', [['Period', 'Property', 'Payout'], ...payouts])}><Download size={16} /> Download statement</button>
       : <Link className="button primary" to="/portal/tenant/repair"><Wrench size={17} /> Request repair</Link>} />
     {location.state?.repairSent && <p className="inline-notice" role="status">Repair request added.</p>}
+    <ClientInvoices/>
     <div className="feature-grid">
       <section className="card feature-card"><span className="icon-tile mint"><Building2 size={19} /></span><h2>{owner ? 'Greenfield Business Park' : 'Dhanmondi Residences'}</h2><p className="muted">{owner ? 'Gulshan, Dhaka · 60% ownership share' : 'Unit B-504 · Dhanmondi, Dhaka'}</p><Badge tone="success">{owner ? 'Active investment' : 'Active lease'}</Badge></section>
       <section className="card feature-card"><span className="icon-tile sand">{owner ? <CircleDollarSign size={19} /> : <CalendarDays size={19} />}</span><h2>{owner ? '৳186,400 last payout' : '৳48,000 next rent'}</h2><p className="muted">{owner ? 'Paid on 30 November 2026' : 'Due on 1 January 2027'}</p><Badge tone="success">{owner ? 'Paid' : 'December rent paid'}</Badge></section>

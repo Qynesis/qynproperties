@@ -1,0 +1,32 @@
+.ds-modal:has(.lease-flow) {padding-top:0}
+.ds-modal:has(.lease-flow) .ds-modal-card {max-height:92dvh}
+.ds-modal:has(.lease-flow) :is(.ds-modal-head,.ds-modal-foot) {padding:16px 22px}
+.ds-modal:has(.lease-flow) .ds-modal-body {padding:0 22px 20px;grid-template-columns:minmax(0,1fr)}
+.lease-flow {display:grid;gap:14px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.lease-flow nav {position:sticky;top:0;background:var(--card);display:grid;grid-template-columns:repeat(4,1fr);padding:12px 0;gap:4px;z-index:1}
+.lease-flow nav button {border:0;border-radius:12px;background:var(--track);color:var(--ink);font-weight:600;font-size:14px;min-height:44px}
+.lease-flow nav [aria-current] {background:#154737;color:white}
+.lease-flow fieldset,.lease-sign {border:0;min-width:0;padding:0;margin:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lease-flow fieldset:empty {display:none}
+.lease-flow :is(h3,.lease-actions,.lease-full,small) {grid-column:1/-1}
+.lease-flow h3 {font-size:18px;margin:4px 0}
+.lease-flow label {display:grid;gap:6px;font-size:13px;font-weight:550;min-width:0}
+.lease-flow :is(input,select,textarea) {min-height:44px;font-size:16px;width:100%;min-width:0;border-radius:11px;border:1px solid var(--line2);padding:10px;color:var(--ink);background:var(--card)}
+.lease-flow small {font-size:13px;display:block;color:var(--muted);line-height:1.45}
+.ds-modal:has(.lease-flow) [role=alert] {color:#bd4833;flex-basis:100%}
+.lease-actions,.lease-period,.lease-summary {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lease-summary div {flex:1 1 130px;background:var(--track);border-radius:14px;padding:12px;font-size:13px}
+.lease-summary b {display:block;margin-top:5px;font-size:17px}
+.lease-period {justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0;font-size:14px}
+.lease-flow summary {cursor:pointer;font-weight:600}
+@media(max-width:600px){
+ .ds-modal:has(.lease-flow) :is(.ds-modal-head,.ds-modal-foot) {padding:12px 14px}
+ .ds-modal:has(.lease-flow) .ds-modal-body {padding:0 14px 18px}
+ .ds-modal:has(.lease-flow) .ds-modal-foot .ds-btn {padding:8px 6px;height:auto;min-height:46px;white-space:normal;font-size:14px;line-height:1.2}
+ .lease-flow fieldset,.lease-sign {grid-template-columns:minmax(0,1fr)}
+ .lease-flow nav button {font-size:12px;padding:3px}
+ .lease-actions button,.lease-period button {min-height:42px;flex:auto}
+}
+.lease-filter { display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,260px);gap:12px }
+.lease-filter .ds-input { width:100%;min-width:0 }
+@media(max-width:540px){.lease-filter{grid-template-columns:minmax(0,1fr)}}

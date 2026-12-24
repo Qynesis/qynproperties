@@ -1,3 +1,5 @@
+import { useSession } from '../../session/session'
+import { allows } from '../../session/accounts'
 import { useState } from 'react'
 import { Check, Download, Lock, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -6,8 +8,10 @@ import { Avatar, Header, KpiRow, Panel, Pill, Toggle, useUI } from '../kit'
 import { downloadCsv } from '../../../shared/lib/download'
 
 export function PlatformOverview() {
+  const {account}=useSession()
   return <div className="ds-page">
-    <Header eyebrow="Platform" title="Overview" description="Health, revenue and usage across every customer workspace" />
+    <Header eyebrow="Platform" title="Overview" description="Health, revenue and usage across every customer workspace"
+      actions={allows(account,'platform','erp-solutions','platform') && <Link className="ds-btn dark" to="/platform/erp">ERP solutions →</Link>} />
     <KpiRow items={[{ label: 'Organizations', value: '48', note: '6 trials · 5 private', tone: 'neutral' }, { label: 'Monthly revenue', value: '৳8.4L', note: '+11% vs November', tone: 'green' }, { label: 'At risk', value: '3', note: '1 suspended · 2 near limit', tone: 'amber' }, { label: 'Uptime · 30 days', value: '99.98%', note: 'All regions', tone: 'green' }]} />
     <div className="ds-grid ds-grid-2">
       <Panel title="Needs attention"><ul className="ds-list">{D.orgs.filter((o) => o.tone === 'amber' || o.tone === 'red' || o.tone === 'blue').map((o) => <li key={o.id} className="ds-list-row"><div className="grow"><b>{o.name}</b><small>{o.plan} · {o.users} users · {o.credits} AI credits</small></div><Pill tone={o.tone}>{o.status}</Pill></li>)}</ul><Link className="ds-link" to="/platform/organizations">All organizations</Link></Panel>

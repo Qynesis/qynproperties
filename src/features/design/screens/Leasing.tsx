@@ -1,3 +1,4 @@
+import { leaseMoney } from '../../leasing/leaseTerms'
 import { useMemo, useState, type DragEvent } from 'react'
 import { Building2, CalendarDays, ChevronDown, ChevronRight, Download, FileText, Filter, Home, MapPin, MessageSquare, Plus, Store, Warehouse } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -5,7 +6,8 @@ import * as D from '../data'
 import { Avatar, Choice, Header, KpiRow, Panel, Pill, Segmented, taka, useUI } from '../kit'
 import { useStore } from '../store'
 import { downloadCsv } from '../../../shared/lib/download'
-import { downloadText } from '../flows'
+import { downloadText } from '../../../shared/lib/download'
+import { leaseTone } from '../../leasing/leaseTone'
 
 const kindIcon = { tower: Building2, market: Store, office: Building2, home: Home, warehouse: Warehouse }
 
@@ -88,7 +90,7 @@ export function Properties() {
 // =====================================================================
 // CRM pipeline
 // =====================================================================
-const sourceTone: Record<string, D.Tone> = { Website: 'blue', Agent: 'amber' }
+const sourceTone: Record<string, D.Tone> = { Website: 'blue', Agent: 'amber', Marketplace: 'green' }
 
 export function Crm() {
   const ui = useUI()
@@ -116,7 +118,7 @@ export function Crm() {
       tabs={['Kanban', 'List', 'Calendar', 'Pivot']} tab={view} onTab={setView}
       actions={<><button className={`ds-btn ${showFilters ? 'on' : ''}`} onClick={() => setShowFilters((s) => !s)}><Filter size={16} />Saved filters</button><button className="ds-btn" onClick={() => ui.open({ type: 'bookViewing' })}><CalendarDays size={16} />Book viewing</button></>}
       below={<button className="ds-btn dark" onClick={() => ui.open({ type: 'form', title: 'New lead', fields: ['Name', 'Looking for', 'Budget'], submit: 'Add lead', done: 'Lead added to New leads', onSubmit: (v) => update((d) => { d.leads.unshift({ id: 'L' + Date.now(), name: v.Name ?? 'New lead', need: v['Looking for'] ?? '', source: 'Walk-in', budget: v.Budget ?? '', staff: 'FH', note: 'Just now', stage: 'New leads' }) }) })}><Plus size={16} />New lead</button>} />
-    {showFilters && <Choice items={['All sources', 'Website', 'Walk-in', 'Agent', 'Referral', 'Facebook']} value={source} onChange={setSource} />}
+    {showFilters && <Choice items={['All sources', 'Website', 'Marketplace', 'Walk-in', 'Agent', 'Referral', 'Facebook']} value={source} onChange={setSource} />}
     <KpiRow items={D.crmKpis} />
     {view === 'Kanban' && <div className="ds-kanban pipeline">{D.stages.map(([stage, tone]) => <div key={stage} className={`ds-col ${over === stage ? 'over' : ''}`}
       onDragOver={(e: DragEvent) => { e.preventDefault(); setOver(stage) }} onDragLeave={() => setOver(null)}
@@ -135,35 +137,12 @@ export function Crm() {
       <tbody>{leads.map((l) => <tr key={l.id}><td><b>{l.name}</b></td><td>{l.need}</td><td><Pill tone={sourceTone[l.source] ?? 'neutral'}>{l.source}</Pill></td><td>{l.budget}</td><td><select className="ds-input sm" value={l.stage} onChange={(e) => move(l.id, e.target.value)} aria-label={`Stage for ${l.name}`}>{D.stages.map(([s]) => <option key={s}>{s}</option>)}</select></td><td>{l.note}</td></tr>)}</tbody></table></Panel>}
     {view === 'Calendar' && <Panel title="Viewings this week"><ul className="ds-agenda big">{D.viewings.map((v) => <li key={v.when}><b>{v.when}</b> · {v.who} → {v.unit}<small>{v.staff}</small></li>)}{ds.events.filter((e) => e.cat === 'viewing' && !D.calEvents.includes(e)).map((e, i) => <li key={i}><b>{e.day} Dec</b> · {e.title}<small>Booked from the CRM</small></li>)}</ul></Panel>}
     {view === 'Pivot' && <Panel title="Leads by source and stage" flush><table className="ds-table"><thead><tr><th>Source</th>{D.stages.map(([s]) => <th key={s} className="r">{s}</th>)}<th className="r">Total</th></tr></thead>
-      <tbody>{['Website', 'Walk-in', 'Agent', 'Referral', 'Facebook'].map((src) => { const row = D.stages.map(([s]) => ds.leads.filter((l) => l.source === src && l.stage === s).length); return <tr key={src}><td><b>{src}</b></td>{row.map((n, i) => <td key={i} className="r">{n || '—'}</td>)}<td className="r"><b>{row.reduce((a, b) => a + b, 0)}</b></td></tr> })}</tbody></table></Panel>}
+      <tbody>{['Website', 'Marketplace', 'Walk-in', 'Agent', 'Referral', 'Facebook'].map((src) => { const row = D.stages.map(([s]) => ds.leads.filter((l) => l.source === src && l.stage === s).length); return <tr key={src}><td><b>{src}</b></td>{row.map((n, i) => <td key={i} className="r">{n || '—'}</td>)}<td className="r"><b>{row.reduce((a, b) => a + b, 0)}</b></td></tr> })}</tbody></table></Panel>}
     <div className="ds-grid ds-grid-2">
       <Panel title="Upcoming viewings"><ul className="ds-list">{D.viewings.map((v) => <li key={v.when} className="ds-list-row"><div className="grow"><b>{v.when}</b> · {v.who} → {v.unit}<small>{v.staff}</small></div><Avatar initials={v.initials} /></li>)}</ul></Panel>
       <Panel title="Active bookings" flush><table className="ds-table"><thead><tr><th>Booking</th><th>Unit</th><th className="r">Paid</th><th>Expires</th><th>Status</th></tr></thead>
         <tbody>{D.bookings.map((b) => <tr key={b.id}><td>{b.id}</td><td>{b.unit}</td><td className="r">{taka(b.paid)}</td><td>{b.expires}</td><td><Pill tone={b.tone} onClick={b.status === 'Convert' ? () => ui.open({ type: 'secureDeal' }) : b.status === 'Held' ? () => ui.toast(`${b.id} held until ${b.expires} · tenant reminded to sign`) : undefined}>{b.status}</Pill></td></tr>)}</tbody></table></Panel>
     </div>
-  </div>
-}
-
-// =====================================================================
-// Leases
-// =====================================================================
-const leaseTone = (s: string): D.Tone => s === 'Active' ? 'green' : s === 'Ended' ? 'neutral' : s === 'Ending' || s === 'Expiring' ? 'red' : s === 'Draft' ? 'blue' : 'amber'
-export function Leases() {
-  const ui = useUI()
-  const { ds, update } = useStore()
-  const [tab, setTab] = useState('All')
-  const list = ds.leases.filter((l) => tab === 'All' || (tab === 'Active' && l.status === 'Active') || (tab === 'Ending' && ['Ending', 'Expiring', 'Renewal offered'].includes(l.status)) || (tab === 'Drafts' && ['Draft', 'Pending approval'].includes(l.status)))
-  return <div className="ds-page">
-    <Header eyebrow="Leasing" title="Leases" description="Every agreement with its rent schedule, deposit, renewal date and signatures" tabs={['All', 'Active', 'Ending', 'Drafts']} tab={tab} onTab={setTab}
-      actions={<button className="ds-btn" onClick={() => { downloadCsv('leases', [['Lease', 'Tenant', 'Unit', 'Rent', 'Start', 'End', 'Status'], ...ds.leases.map((l) => [l.id, l.tenant, l.unit, String(l.rent), l.start, l.end, l.status])]); ui.toast('Leases exported') }}><Download size={16} />Export</button>}
-      below={<button className="ds-btn dark" onClick={() => ui.open({ type: 'newLease' })}><Plus size={16} />New lease</button>} />
-    <KpiRow items={[{ label: 'Active leases', value: '598', note: '612 units invoiced', tone: 'neutral' }, { label: 'Monthly rent roll', value: '৳56.0L', note: '+2.4% vs last year', tone: 'green' }, { label: 'Ending · 90 days', value: '4', note: '1 renewal offered', tone: 'amber' }, { label: 'Renewal rate', value: '81%', note: 'Last 12 months', tone: 'neutral' }]} />
-    <Panel flush><table className="ds-table"><thead><tr><th>Lease</th><th>Tenant</th><th>Unit</th><th className="r">Rent</th><th>Term</th><th className="r">Deposit</th><th>Status</th><th /></tr></thead>
-      <tbody>{list.map((l) => <tr key={l.id}><td><b>{l.id}</b></td><td>{l.tenant}</td><td>{l.unit}</td><td className="r">{taka(l.rent)}</td><td>{l.start} – {l.end}</td><td className="r">{taka(l.deposit)}</td><td><Pill tone={leaseTone(l.status)}>{l.status}</Pill></td>
-        <td className="r">{l.status === 'Pending approval' ? <button className="ds-btn sm" onClick={() => { update((d) => { const x = d.leases.find((y) => y.id === l.id); if (x) x.status = 'Active'; d.approvals = d.approvals.filter((a) => !a.title.includes(l.id)) }); ui.toast(`${l.id} approved`) }}>Approve</button>
-          : l.status === 'Draft' ? <button className="ds-btn sm" onClick={() => { update((d) => { const x = d.leases.find((y) => y.id === l.id); if (x) x.status = 'Sent to sign' }); ui.toast(`${l.id} sent to ${l.tenant} for e-signature`) }}>Send to sign</button>
-            : ['Active', 'Ending', 'Expiring', 'Renewal offered'].includes(l.status) ? <button className="ds-btn sm ghost-red" onClick={() => ui.open({ type: 'endLease', id: l.id })}>End lease</button> : null}</td></tr>)}
-        {!list.length && <tr><td colSpan={8} className="ds-empty">No leases in this view.</td></tr>}</tbody></table></Panel>
   </div>
 }
 
@@ -212,7 +191,7 @@ export function Tenants() {
             <tbody>{rows.map((r, i) => <tr key={i}><td>{r.date}</td><td>{r.ref}</td><td className="r">{r.debit ? taka(r.debit) : ''}</td><td className="r">{r.credit ? taka(r.credit) : ''}</td><td className="r">{r.bal === null ? '—' : taka(r.bal)}</td></tr>)}
               {!rows.length && <tr><td colSpan={5} className="ds-empty">No transactions yet.</td></tr>}</tbody>
             <tfoot><tr><td colSpan={4}><b>Balance due</b></td><td className="r"><b>{taka(tenant.balance)}</b></td></tr></tfoot></table>}
-          {tab === 'Leases' && <ul className="ds-list pad">{ds.leases.filter((l) => l.tenant === tenant.name).map((l) => <li key={l.id} className="ds-list-row"><div className="grow"><b>{l.id} · {l.unit}</b><small>{l.start} – {l.end} · {taka(l.rent)} / month</small></div><Pill tone={leaseTone(l.status)}>{l.status}</Pill></li>)}
+          {tab === 'Leases' && <ul className="ds-list pad">{ds.leases.filter((l) => l.tenant === tenant.name).map((l) => <li key={l.id} className="ds-list-row"><div className="grow"><b>{l.id} · {l.unit}</b><small>{l.start} – {l.end} · {leaseMoney(l,l.rent)} / month</small></div><Pill tone={leaseTone(l.status)}>{l.status}</Pill></li>)}
             {!ds.leases.some((l) => l.tenant === tenant.name) && <li className="ds-muted">Lease for {tenant.unit} · on file since {tenant.since}</li>}</ul>}
           {tab === 'Requests' && <ul className="ds-list pad">{tenant.requests ? <li className="ds-list-row"><div className="grow"><b>Water leak in bathroom</b><small>WO-321 · assigned to Rafiq K. · 12 Dec</small></div><Pill tone="amber">In progress</Pill></li> : <li className="ds-muted">No open requests.</li>}</ul>}
           {tab === 'Documents' && <ul className="ds-list pad">{['Signed lease.pdf', 'NID (verified).pdf', 'Move-in inspection.pdf'].map((doc) => <li key={doc} className="ds-list-row"><FileText size={16} /><span className="grow">{doc}</span><button className="ds-link" onClick={() => { downloadText(doc.replace('.pdf', '.txt'), `${doc} · ${tenant.name}`); ui.toast(`Downloading ${doc}`) }}>Download</button></li>)}</ul>}

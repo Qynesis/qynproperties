@@ -136,3 +136,116 @@ body:has(.estate) {background:#fff}
   .estate-kicker {font-size:8px;letter-spacing:1px}
 }
 .stay-search {margin-bottom:12px}
+@media(max-width:600px){
+ .estate header:has(.invest-entry) {display:flex;flex-wrap:wrap;justify-content:space-between}
+ .estate header .invest-entry {font-size:12px}
+ .estate header:has(.invest-entry) .estate-work {order:-1}
+ .estate header:has(.invest-entry) .estate-logo {order:-2}
+ .estate header:has(.invest-entry)::before {content:'';width:100%;order:0}
+}
+
+.market-page:has(.listing-view) {max-width:1270px;margin-inline:auto}
+.listing-view {grid-template-columns:minmax(0,1.7fr) minmax(365px,1fr);grid-template-rows:auto 1fr;row-gap:0}
+.listing-view .listing-description {grid-column:1}
+.listing-view aside {grid-column:2;grid-row:1/3;min-width:0;grid-template-columns:minmax(0,1fr);box-shadow:0 12px 40px #14332b12}
+.listing-view aside>small {font-size:12px;font-weight:650;color:#406557;text-transform:uppercase;letter-spacing:.08em}
+.listing-description h2:nth-of-type(2) {padding-top:24px;border-top:1px solid #dae3df}
+.listing-amenities {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.listing-amenities span {background:transparent;padding:6px 0;gap:12px;font-weight:450}
+.listing-amenities svg {flex:none}
+.listing-gallery>small {color:#65776f;font-size:12px}
+.listing-gallery .listing-thumbs {margin:10px -3px 4px;padding:4px;overflow:auto;flex-wrap:nowrap}
+.listing-thumbs button {flex:none;white-space:nowrap}
+@media(max-width:900px){
+ .estate header {gap:10px}
+ .estate header .estate-work {padding:12px}
+ .listing-view {grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:16px}
+ .listing-view aside {grid-area:2/1;position:static;padding:18px}
+ .listing-view .listing-description {grid-area:3/1}
+ .listing-description h2:first-child {margin-top:8px}
+ .market-page:has(.listing-view) {padding:0 16px 50px}
+ .market-page:has(.listing-view) .standalone-header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0}
+ .market-page:has(.listing-view) .standalone-header a {font-size:13px;min-height:44px;display:flex;align-items:center}
+ .market-page:has(.listing-view) .standalone-header .button {padding:8px 10px}
+ .market-page:has(.listing-view) .feature-page {padding:0;gap:14px;min-width:0}
+ .listing-media {aspect-ratio:1.5}
+}
+@media(max-width:760px){
+ .estate header:has(.invest-entry) {display:grid;grid-template-columns:repeat(4,auto);height:auto;align-items:center;gap:4px;padding:8px 0;justify-content:space-between}
+ .estate header:has(.invest-entry)::before {display:none}
+ .estate header:has(.invest-entry) .estate-logo {grid-area:1/1/2/3;justify-self:start;margin:0}
+ .estate header:has(.invest-entry) .estate-work {grid-area:1/3/2/5;justify-self:end}
+ .estate header:has(.invest-entry) :is(.feature-toggle,.rq-entry,.invest-entry,.estate-saved) {font-size:13px;min-height:44px;padding:4px;gap:3px;margin:0}
+ .estate header .estate-saved svg {width:15px}
+ .estate-hero {background-image:linear-gradient(90deg,#06231ed9,#06231e36),var(--scene)}
+ .estate-hero label {font-size:12px}
+ .estate-hero :is(select,input) {min-height:30px;font-size:14px}
+ .estate-hero input[type=search] {font-size:16px}
+ .estate-hero button {min-height:48px}
+ .estate-results .estate-tabs {gap:6px}
+ .estate-tabs button,.estate-price button {min-height:44px}
+ .estate .estate-like {width:44px;height:44px}
+}
+@media(max-width:400px){
+ .market-page:has(.listing-view) .standalone-header .button {display:none}
+ .estate-hero {padding:28px 12px 12px}
+ .estate header:has(.invest-entry) :is(.feature-toggle,.rq-entry,.invest-entry,.estate-saved){font-size:12px;padding-inline:1px}
+ .listing-view aside {padding:14px}
+ .listing-thumbs img {width:58px;height:46px}
+ .listing-amenities span {gap:7px;font-size:13px}
+}
+.market-title h1 {font-size:clamp(25px,3vw,40px);letter-spacing:-.04em;color:#113f34;line-height:1.13;margin:0}
+.market-title p {display:flex;align-items:center;gap:5px;color:#556963;font-size:14px;margin:8px 0 0}
+@media(max-width:540px){
+  .estate-results .estate-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0}
+  .estate-results .estate-tabs button {border-radius:14px;padding:6px 2px;flex-direction:column;gap:5px;min-height:58px;font-size:clamp(10px,2.8vw,13px)}
+  .estate-results .estate-tabs button:nth-child(9){grid-column:1/-1;min-height:44px}
+  .estate .estate-hero>* {animation:none}
+  .listing-gallery .listing-thumbs button {font-size:13px;padding:8px}
+  .listing-gallery .listing-thumbs button:has(img) {padding:0}
+  .listing-gallery .listing-thumbs {gap:8px}
+  .listing-gallery .listing-thumbs img {width:clamp(46px,15vw,72px)}
+  .market-page:has(.listing-view) .standalone-header .button {display:inline-flex;font-size:12px;min-height:44px}
+}
+@media(max-width:420px){
+ .market-page:has(.listing-view) .standalone-header .button {display:none}
+}
+
+/* Keep feature links independent of the compact marketplace navigation. */
+.estate header .feature-panel a { display: flex; justify-content: flex-start; text-align: left; gap: 10px; padding-inline: 10px; min-height: 44px; }
+.estate header .feature-panel a.active { background:#e6f2ec; color:#103f34 }
+.estate header .feature-panel svg { flex:none }
+@media(max-width:760px){
+  .estate { width:calc(100% - 28px) }
+  .estate header, .estate-results { padding-inline:0 }
+  .estate-hero form { gap:8px 0 }
+  .estate-hero form label { padding:4px 8px; gap:2px }
+  .estate-hero form :is(select,input) { min-height:36px; padding:0; border:0; border-radius:0; box-shadow:none }
+  .estate-hero form label:nth-child(3) { border-left:0 }
+  .estate-hero form label:nth-child(4) { border-left:1px solid #dbe3df }
+  .estate-hero form input[type=search] { appearance:none }
+  .estate-results .estate-heading { flex-wrap:wrap; gap:5px }
+  .estate-results .estate-heading h2 { font-size:clamp(22px,6vw,29px) }
+  .estate-results .estate-heading small { white-space:nowrap }
+  .market-modes { margin-top:12px; justify-content:space-between; gap:6px }
+  .market-modes button { min-height:44px; padding:10px 0 }
+  .estate .estate-tabs button { line-height:1.15 }
+  .estate .estate-tabs button svg { flex:none }
+  .estate-hero .estate-kicker { line-height:1.5 }
+  .market-page .standalone-header:has(a[href="/requests"]) { height:auto }
+}
+@media(max-width:370px){
+  .estate-results .estate-heading { align-items:flex-start; flex-direction:column }
+  .estate-hero form input[type=search] { font-size:14px }
+  .estate .estate-tabs button { font-size:11px; padding-inline:3px }
+  .estate .estate-tabs button:first-child { padding-inline:6px }
+  .estate .estate-tabs button:not(:first-child) { gap:7px }
+  .estate-hero form label { padding-inline:5px }
+  .market-modes button { font-size:13px }
+}
+@media(max-width:760px){
+  .estate header:has(.invest-entry) .feature-toggle[aria-expanded] { padding-inline:6px; }
+}
+
+.estate .erp-invite {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px;font-size:13px;background:#e9f5ef;color:#254638;border-radius:12px;padding:10px;margin-bottom:12px}
+.estate .erp-invite a {display:inline-flex;align-items:center;gap:3px;font-weight:700;color:#10583e}

@@ -1,6 +1,6 @@
 import { Features } from "../../../app/Features"
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Download, Plus, RotateCcw, RotateCw, Sparkles } from 'lucide-react'
+import { ArrowRight, Bell, CalendarPlus, Check, CreditCard, ReceiptText, Store, Wrench, ChevronLeft, ChevronRight, Download, Plus, RotateCcw, RotateCw, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import * as D from '../data'
 import { Avatar, Header, KpiRow, Panel, Pill, Segmented, taka, useUI } from '../kit'
@@ -38,11 +38,13 @@ export function Dashboard() {
   const pickedUnit = units.find((u) => u.id === picked)
   const unpaidRows = D.unpaid.slice(0, 5)
 
-  return <div className="ds-page">
+  return <div className="ds-page has-mobile">
+    <MobileDashboard />
     <Header eyebrow="Overview" title={`${greeting()}, ${firstName(account.name)}`} description={`${D.company.today} · ${D.company.name} · 4 business spaces`}
       tabs={['All spaces', 'Housing', 'Markets', 'Offices']} tab={space} onTab={setSpace}
       actions={<button className="ds-btn" onClick={() => { downloadCsv('rahman-properties-dashboard', [['Metric', 'Value', 'Note'], ...kpis.map((k) => [k.label, k.value, k.note])]); ui.toast('Report downloaded') }}><Download size={16} />Share report</button>}
       below={<button className="ds-btn dark" onClick={() => ui.open({ type: 'newLease' })}><Plus size={16} />New lease</button>} />
+    <div className="d-only ds-stack wide">
     <KpiRow items={kpis} />
     <div className="ds-grid ds-grid-dash">
       <Panel title="Live buildings" aside={<Segmented items={Object.keys(D.liveBuildings)} value={building} onChange={(b) => { setBuilding(b as typeof building); setPicked(null) }} label="Building" />}>
@@ -87,6 +89,54 @@ export function Dashboard() {
       </Panel>
     </div>
   </div>
+  </div>
+}
+
+// ---------- Mobile dashboard (phones) ----------
+function MobileDashboard() {
+  const ui = useUI()
+  const navigate = useNavigate()
+  const { ds } = useStore()
+  const [day, setDay] = useState(12)
+  const [done, setDone] = useState<string[]>(['10:00'])
+  const days = [9, 10, 11, 12, 13, 14, 15].map((d) => ({ d, w: ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'][d - 9]! }))
+  const unpaid = ds.invoices.filter((i) => !i.credit && i.paid < i.total)
+  const owed = unpaid.reduce((a, i) => a + i.total - i.paid, 0)
+  const urgent = ds.workOrders.filter((w) => w.status !== 'Done' && (w.priority === 'Urgent' || w.priority === 'High'))
+  const dayEvents = ds.events.filter((e) => e.day === day)
+  const tasks = day === 12 ? D.today.map((t) => ({ key: t.time, title: `${t.time} ${t.title}`, sub: t.where })) : dayEvents.map((e) => ({ key: e.title, title: e.title, sub: 'From the calendar' }))
+  const next = D.today.find((t) => !done.includes(t.time)) ?? D.today[D.today.length - 1]!
+  const k = D.dashboardKpis
+  return <section className="m-dash" aria-label="Today">
+    <div className="m-days">{days.map(({ d, w }) => <button key={d} className={day === d ? 'on' : ''} onClick={() => setDay(d)}><small>{w}</small><b>{d}</b>{ds.events.some((e) => e.day === d) && <i />}</button>)}</div>
+    <article className="m-hero">
+      <div className="m-hero-top"><div><small>Up next · {done.length} of {D.today.length} done</small><b>{next.time} {next.title}</b><span>{next.where}</span></div>
+        <div className="m-ring" style={{ ['--p' as string]: (done.length / D.today.length) * 100 }}><span>{done.length}/{D.today.length}</span></div></div>
+      <div className="m-slots">{D.today.map((t) => <button key={t.time} className={done.includes(t.time) ? 'done' : t.time === next.time ? 'next' : ''} onClick={() => setDone((x) => x.includes(t.time) ? x.filter((y) => y !== t.time) : [...x, t.time])}><b>{t.time}</b><small>{done.includes(t.time) ? 'Done' : t.time === next.time ? 'Next' : 'Later'}</small></button>)}</div>
+      <button className="m-hero-btn" onClick={() => { setDone((x) => [...new Set([...x, next.time])]); ui.toast(`${next.title} marked done`) }}><Check size={15} />Done</button>
+    </article>
+    <div className="m-quick">{[
+      { label: 'Work order', icon: Wrench, run: () => ui.open({ type: 'workOrder' }) },
+      { label: 'Remind', icon: Bell, run: () => ui.open({ type: 'reminders', tenants: [...new Set(unpaid.map((i) => i.tenant))], total: owed, place: 'all unpaid' }) },
+      { label: 'Payment', icon: CreditCard, run: () => ui.open({ type: 'recordPayment', tenant: unpaid[0]?.tenant ?? 'Nusrat Jahan' }) },
+      { label: 'Viewing', icon: CalendarPlus, run: () => ui.open({ type: 'bookViewing' }) },
+    ].map((q) => <button key={q.label} onClick={q.run}><span><q.icon size={20} /></span>{q.label}</button>)}</div>
+    <article className="m-promo">
+      <div><b>{new Set(unpaid.map((i) => i.tenant)).size} tenants haven't paid</b><span>{taka(owed)} overdue · remind them in one tap</span>
+        <button onClick={() => ui.open({ type: 'reminders', tenants: [...new Set(unpaid.map((i) => i.tenant))], total: owed, place: 'all unpaid' })}>Remind all</button></div>
+      <div className="m-promo-art" aria-hidden="true"><span className="a1"><Store size={30} /></span><span className="a2"><Bell size={20} /></span><span className="a3">৳</span></div>
+    </article>
+    <div className="m-section"><h2>Needs attention</h2><button className="ds-link" onClick={() => navigate('/maintenance')}>See all</button></div>
+    <div className="m-cards">{[...urgent.map((w) => ({ id: w.id, icon: Wrench, tone: w.priority === 'Urgent' ? 'red' : 'amber', title: w.title, sub: `${w.where} · ${w.who}`, meta: w.priority, run: () => navigate('/maintenance') })),
+      ...unpaid.slice(0, 3).map((i) => ({ id: i.id, icon: ReceiptText, tone: 'blue', title: i.tenant, sub: i.space, meta: taka(i.total - i.paid), run: () => ui.open({ type: 'reminders', tenants: [i.tenant], total: i.total - i.paid, place: i.space }) }))]
+      .map((c) => <article key={c.id} className="m-card"><span className={`m-card-icon tile-${c.tone}`}><c.icon size={22} /></span><b>{c.title}</b><small>{c.sub}</small>
+        <div className="m-card-foot"><strong>{c.meta}</strong><button aria-label={`Open ${c.title}`} onClick={c.run}><ArrowRight size={16} /></button></div></article>)}</div>
+    <div className="m-section"><h2>{day === 12 ? "Today's tasks" : `${days.find((x) => x.d === day)?.w} ${day} Dec`}</h2><button className="ds-link" onClick={() => ui.open({ type: 'workOrder' })}>Add new</button></div>
+    <ul className="m-tasks">{tasks.map((t) => <li key={t.key}><button className={done.includes(t.key) ? 'on' : ''} onClick={() => setDone((x) => x.includes(t.key) ? x.filter((y) => y !== t.key) : [...x, t.key])}><span className="m-check">{done.includes(t.key) && <Check size={14} />}</span><span className="grow"><b>{t.title}</b><small>{t.sub}</small></span></button></li>)}
+      {!tasks.length && <li className="ds-muted m-empty">Nothing scheduled.</li>}</ul>
+    <div className="m-stats">{k.slice(0, 4).map((x) => <div key={x.label}><small>{x.label}</small><b>{x.value}</b><span className={`text-${x.tone}`}>{x.note}</span></div>)}</div>
+    <button className="m-ask" onClick={() => ui.ai()}><span className="m-ask-icon"><Sparkles size={18} /></span><span className="grow"><b>Ask the AI copilot</b><small>Answers from your data · can fill forms for you</small></span><span className="m-ask-btn">Chat</span></button>
+  </section>
 }
 
 // =====================================================================

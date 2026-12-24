@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import * as D from '../data'
 import { Avatar, Bar, Chevrons, Header, KpiRow, Panel, Pill, Toggle, taka, useUI } from '../kit'
 import { useStore } from '../store'
-import { downloadText } from '../flows'
+import { downloadText } from '../../../shared/lib/download'
 import { accounts } from '../../session/accounts'
 
 // =====================================================================

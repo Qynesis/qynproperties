@@ -1,0 +1,79 @@
+.stay-stats,.stay-rooms,.stay-form{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stay-rooms{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}
+.stay-stats article,.stay-room,.stay-list,.stay-empty{padding:clamp(15px,2vw,24px);overflow-wrap:anywhere}
+.stay-stats article{display:grid;gap:12px;grid-template-columns:1fr auto;align-items:center;font-size:14px;font-weight:600}
+.stay-stats svg{color:#109967;grid-column:2;grid-row:1}
+.stay-stats b{font-size:28px;letter-spacing:-1px;grid-column:1/-1}
+.stay h2{font-size:19px;letter-spacing:-.5px;margin:6px 0}
+.stay p,.stay small{display:block;opacity:.75;line-height:1.55;margin:6px 0 14px}
+.stay-tools,.stay-actions,.stay-quote{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.stay-tools .ds-input{width:auto;min-width:0;flex:1}
+.stay-list article{display:grid;align-items:center;gap:14px;grid-template-columns:1fr 1fr auto auto;border-top:1px solid #8883;padding:18px 0;font-size:14px}
+.stay-list article small{margin-bottom:0}
+.stay-list article>span,.stay-room small{width:fit-content;border-radius:50px;background:#daf6e9;color:#115638;font-size:12px;padding:5px 10px;font-weight:600}
+.stay-room .stay-actions{margin-top:20px}
+.stay-empty{text-align:center;padding-block:56px}
+.stay-empty svg{color:#109967;margin:0 auto 15px}
+.stay-form{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:12px}
+.stay-form label{display:grid;gap:6px;min-width:0;font-size:14px}
+.stay-form :is(input,select){width:100%;min-width:0;min-height:44px;font-size:16px;padding:8px;border:1px solid #8886;border-radius:10px;color:inherit;background:transparent}
+.stay-quote,.stay-form button{grid-column:1/-1;justify-content:space-between}
+.stay-form button{justify-content:center;min-height:46px}
+.stay-quote{padding:14px;font-size:14px;background:#10996714;border-radius:10px}
+@media(max-width:850px){.stay-stats,.stay-list article{grid-template-columns:repeat(2,minmax(0,1fr))}.stay-actions{grid-column:1/-1}.stay-stats{gap:8px}}
+@media(max-width:540px){.stay-form,.stay-list article{grid-template-columns:minmax(0,1fr)}.stay-tools .ds-input{flex-basis:100%}.stay-stats article{font-size:13px;gap:6px}.stay-stats b{font-size:23px}}
+
+.hotel-plan{padding:18px;min-width:0;max-width:100%}
+.plan-bar,.plan-nav,.plan-key,.plan-key span{display:flex;align-items:center;gap:8px}
+.plan-bar,.plan-key{flex-wrap:wrap}
+.plan-bar h2{margin-right:auto}
+.plan-bar .ds-input{max-width:160px;width:auto;font-size:13px}
+.plan-nav{border:1px solid #868f943d;border-radius:12px;gap:0;overflow:hidden}
+.plan-nav button,.plan-line button,.stay-guest{border:none;color:inherit;background:none;font-size:13px;font-weight:600}
+.plan-nav button{display:grid;place-items:center;min-height:38px;padding:0 10px}
+.plan-nav button:hover{background:#849d9422}
+.plan-nav button:disabled{opacity:.3}
+.plan-key{gap:8px 16px;font-size:12px;margin:14px 0;opacity:.88}
+.plan-key span:before{content:'';height:9px;width:9px;border-radius:3px;background:#138965}
+.plan-key span:nth-child(2):before{background:#7299ef}
+.plan-key span:nth-child(3):before{background:#afafb7}
+.plan-scroll{border:1px solid #8d949935;border-radius:14px;overflow:auto;max-height:365px;overscroll-behavior:contain}
+.plan-line{display:grid;grid-template-columns:115px repeat(7,minmax(89px,1fr));min-width:738px;align-items:stretch;min-height:46px;background:var(--card,#fff)}
+.plan-line>*{grid-row:1;min-width:0;border-bottom:1px solid #8d94992a}
+.plan-line>b{padding:7px 12px;position:sticky;left:0;z-index:1;background:var(--card,#fff);font-size:13px;align-content:center;border-right:1px solid #8d949935}
+.plan-line small{font-weight:400;margin:1px 0 0;font-size:11px;line-height:1.2}
+.plan-head{position:sticky;top:0;z-index:2}
+.plan-head>div{font-size:11px;text-align:center;background:#82918e0c;padding:8px}
+.plan-head strong{display:block;font-size:12px}
+.plan-head [data-today=true]{background:#11865a1c;color:#139565}
+.plan-line .plan-night{border:1px solid #87958e18;border-width:0 1px 1px 0;color:#97a8a16b;display:grid;place-items:center}
+.plan-night:disabled{background:repeating-linear-gradient(135deg,#9991 0 4px,#9993 4px 5px);cursor:not-allowed}
+.plan-night:disabled svg{display:none}
+.plan-night:enabled:hover,.plan-night:focus-visible{color:#138965;background:#14986920}
+.plan-line .plan-stay{background:#dae7ff;color:#214c9d;align-self:center;text-align:left;margin:3px;height:35px;border-radius:9px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 3px 0 #6991ea}
+.plan-line .plan-stay[data-in=true]{background:#d5f4e7;color:#105e45;box-shadow:inset 3px 0 #18aa76}
+.stay-guest{padding:0;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.stay-detail{display:grid;gap:12px;overflow-wrap:anywhere}
+.stay-detail p{margin:0}
+@keyframes stay-pop{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .plan-stay,.stay-quote,.stay-form,.stay-detail,.stay-room,.stay-stats article{animation:stay-pop .32s ease-out}
+  .plan-line button,.stay-actions button{transition:transform .22s,background .22s}
+  .plan-stay:hover,.stay-actions button:hover{transform:translateY(-2px)}
+}
+@media(max-width:620px){.hotel-plan{padding:12px}.plan-bar h2{flex-basis:100%}.plan-bar .ds-input{flex:1;min-width:0}.plan-line{grid-template-columns:88px repeat(7,minmax(78px,1fr));min-width:634px}.plan-line>b{padding:7px}.plan-nav button{min-height:42px}}
+@media(max-width:540px){
+  .stay .dialog:has(.stay-form){max-height:94dvh;padding:0;overflow-y:auto}
+  .stay .dialog-content:has(.stay-form){padding:0 14px 14px;gap:8px}
+  .stay .dialog-content:has(.stay-form) .dialog-heading{margin:0 -14px;padding:12px 14px;z-index:2}
+  .stay-form{gap:10px;padding-top:4px}
+  .stay-form button[type=submit],.stay-form .ds-btn{position:sticky;bottom:4px;box-shadow:0 0 0 4px var(--card,#fff)}
+  .stay-form input[type=date]{font-size:14px;padding:4px}
+  .stay-form label{font-size:13px;gap:4px}
+  .stay-quote{padding:10px;gap:5px}
+}
+@media(min-width:360px) and (max-width:540px){
+  .stay-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stay-form label:has(input[name=notes]),.stay-form label:has(select[name=source]){grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.stay .dialog[open],.stay .dialog::backdrop{animation:none}}

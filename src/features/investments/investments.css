@@ -1,0 +1,43 @@
+.iv {max-width:1170px;margin:auto;padding:18px clamp(14px,3vw,40px) 80px;color:#153e35;overflow-wrap:anywhere}
+.iv nav,.iv-row,.iv button,.iv nav a,.iv-hero span,.iv-schedule li,.iv-notice {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iv nav a {margin-right:auto}
+.iv fieldset {min-width:0;padding:0;border:none;margin:0}
+.iv-hero {margin-top:16px;border-radius:26px;padding:clamp(24px,5vw,64px);background:linear-gradient(90deg,#082f28f7,#12392da3),url(/region-0.webp) center 53%/cover;color:white}
+.iv-hero span {font-size:11px;letter-spacing:2px;color:#d9f697}
+.iv-hero h1 {font:normal clamp(38px,6vw,72px)/1 Georgia,serif;letter-spacing:-.045em;color:white;margin:20px 0}
+.iv p {margin:10px 0;line-height:1.6;font-size:14px}
+.iv .iv-note,.iv small {color:#567068;font-size:13px}
+.iv h2 {font-size:23px;letter-spacing:-.6px;margin:15px 0}
+.iv h3 {font-size:18px;margin:8px 0}
+.iv-box {min-width:0;padding:20px;border:1px solid #dfe8e3;border-radius:20px;background:white;margin:16px 0}
+.iv-box h2 {margin-top:0}
+.iv-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px}
+.iv-grid .iv-box {margin:0}
+.iv img {width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:12px}
+.iv progress {width:100%;height:8px;accent-color:#25775c}
+.iv-row {align-items:end;margin:14px 0}
+.iv label {flex:1 1 185px;font-weight:600;font-size:13px;min-width:0}
+.iv input:not([type=checkbox]),.iv select {width:100%;display:block;border:1px solid #cfdfd9;border-radius:10px;min-height:44px;padding:10px;background:white;margin-top:6px}
+.iv button,.iv summary {cursor:pointer;font-size:14px;font-weight:600;color:#164e40}
+.iv button {min-height:44px;padding:10px 15px;border-radius:12px;border:0;background:#eaf5ef;justify-content:center}
+.iv button.primary {background:#124737;color:white}
+.iv button:disabled {opacity:.55;cursor:default}
+.iv button:hover {box-shadow:0 0 0 2px #97bcab}
+.iv-schedule {padding:0;list-style:none}
+.iv-schedule li {justify-content:space-between;padding:12px 6px;border-bottom:1px solid #e2eae6;font-size:14px}
+.iv .done {background:#edfae5}
+.iv-alert,.iv-notice {background:#fff2ce;color:#69360f;padding:12px;border-radius:12px}
+.iv-notice {position:sticky;top:10px;z-index:1;justify-content:space-between;box-shadow:0 6px 22px #102e2322}
+@media(prefers-reduced-motion:no-preference){.iv-box {animation:iv-enter .22s ease-out}}
+@keyframes iv-enter {from{opacity:0;transform:translateY(4px)}}
+@media(max-width:540px) {
+  .iv .iv-row { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch }
+  .iv-box { padding:16px }
+  .iv-box>button { width:100% }
+  .iv-box .iv-row :is(input:not([type=checkbox]),select) { font-size:16px }
+  .iv .iv-row h2 { margin-bottom:0 }
+  .iv-schedule li { align-items:baseline; gap:4px }
+  .iv nav { gap:6px }
+  .iv nav button { padding-inline:12px }
+  .iv .iv-grid+.iv-row { margin-top:24px }
+}

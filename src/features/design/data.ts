@@ -175,7 +175,7 @@ export const bookings = [
 ]
 
 // ---------- Leases ----------
-export type Lease = { id: string; tenant: string; unit: string; rent: number; start: string; end: string; status: string; deposit: number }
+export type Lease = { terms?: import('../leasing/leaseTerms').Terms; id: string; tenant: string; unit: string; rent: number; start: string; end: string; status: string; deposit: number }
 export const leaseList: Lease[] = [
   { id: 'LS-0318', tenant: 'Nusrat Jahan', unit: 'Lakeview B 7C', rent: 91500, start: 'Oct 2026', end: 'Sep 2027', status: 'Active', deposit: 170000 },
   { id: 'LS-0322', tenant: 'Shakil Traders', unit: 'Plaza G-08', rent: 30000, start: 'Dec 2026', end: 'Nov 2027', status: 'Pending approval', deposit: 60000 },

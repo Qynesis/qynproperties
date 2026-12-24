@@ -1,0 +1,18 @@
+/* Orders on listings that come straight from a Qynesis ERP (hotel or property workspace). */
+.estate-photo em.estate-direct{position:absolute;left:14px;bottom:12px;font-style:normal;font-size:11.5px;font-weight:650;padding:5px 10px;border-radius:9px;background:#133d32e6;color:#fff;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.estate-photo em.estate-direct~small{display:none}
+.rq-card .mk-direct{display:flex;gap:6px;align-items:center;margin:0;padding:9px 12px;border-radius:12px;background:#eef6f2;font-size:13.5px;color:#164638}
+.rq-card .mk-direct span{flex:1;min-width:0;line-height:1.4}
+.rq-card .mk-direct svg{color:#2f8a6d;flex-shrink:0}
+.rq-card .mk-contact{gap:10px}
+.rq-card .mk-contact input{margin-top:4px!important;min-height:42px!important}
+.rq-card .mk-free{color:#1f7a5c;font-weight:600;display:flex;gap:4px;align-items:center}
+.rq-card .mk-full{color:#b42343;font-weight:600}
+.rq-card .mk-error{margin:0}
+.rq-card .mk-mine{display:grid;gap:4px;padding:10px 12px;border-radius:12px;border:1px solid #dae5df;font-size:13px;color:#3f5a52}
+.rq-card .mk-mine em{font-style:normal;font-weight:650}
+.rq-card .mk-mine em.converted,.rq-card .mk-mine em.confirmed{color:#1f7a5c}
+.rq-card .mk-mine em.declined,.rq-card .mk-mine em.cancelled{color:#b42343}
+.mk-done{justify-items:center;text-align:center;padding:18px 6px}
+.mk-done>svg{color:#2f8a6d}
+.mk-done b{font-size:19px;letter-spacing:-.3px}

@@ -1,4 +1,5 @@
-import { useState, type DragEvent, type FormEvent } from 'react'
+import { useSession } from '../../session/session'
+import { useState, type DragEvent } from 'react'
 import {
   BadgeCheck, Briefcase, CalendarClock, CircleCheck, ClipboardList, Clock, Download, FileText, Gauge, Hammer, Inbox, Package, Plus, Receipt,
   ShieldCheck, Sparkles, UserCheck, UserPlus, Users, Wallet, Wrench, Zap,
@@ -28,12 +29,12 @@ const slaToday = (o: D.WorkOrder) => o.status !== 'Done' && dayNum(o.due) === TO
 // Maintenance
 // =====================================================================
 export function Maintenance() {
+  const hotel = useSession().account.workspace?.service === 'hotel'
   const ui = useUI()
   const { ds, update } = useStore()
   const [tab, setTab] = useState('Board')
   const [stage, setStage] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
   const [over, setOver] = useState<string | null>(null)
   const orders = ds.workOrders
   const shown = stage ? orders.filter((o) => o.status === stage) : orders
@@ -58,10 +59,10 @@ export function Maintenance() {
   }
 
   return <div className="ds-page">
-    <Header eyebrow="Operations" title="Maintenance" description="Requests from tenants, inspections and AI predictions — routed, tracked against SLA and costed"
-      tabs={['Board', 'List', 'Process map', 'Preventive', 'Assets']} tab={tab} onTab={setTab}
-      actions={<button className="ds-btn" onClick={() => ui.ai('Show urgent work orders and who is on them')}><Sparkles size={16} />Ask AI</button>}
-      below={<button className="ds-btn dark" onClick={() => setCreating(true)}><Plus size={16} />New work order</button>} />
+    <Header eyebrow="Operations" title="Maintenance" description={hotel ? "Room repairs, service requests and housekeeping tasks" : "Requests from tenants, inspections and AI predictions"}
+      tabs={hotel ? ['Board','List'] : ['Board', 'List', 'Process map', 'Preventive', 'Assets']} tab={tab} onTab={setTab}
+      actions={!hotel && <button className="ds-btn" onClick={() => ui.ai('Show urgent work orders and who is on them')}><Sparkles size={16} />Ask AI</button>}
+      below={<button className="ds-btn dark" onClick={() => ui.open({ type: 'workOrder', onCreated: setOpenId })}><Plus size={16} />New work order</button>} />
     <div className="ds-kpis" style={{ ['--cols' as string]: 4 }}>
       <Kpi label="Open work orders" value={String(open.length)} note={`${open.filter((o) => o.priority === 'Urgent').length} urgent`} tone="red" />
       <Kpi label="Within SLA" value={`${withinSla}%`} note={`${open.filter(slaLate).length} overdue · ${open.filter(slaToday).length} due today`} tone={withinSla > 85 ? 'green' : 'amber'} />
@@ -91,36 +92,10 @@ export function Maintenance() {
       <div className="ds-ring" style={{ ['--p' as string]: a.health, ['--c' as string]: a.health < 60 ? '#e5484d' : a.health < 80 ? '#e3a008' : '#22a559' }}><span>{a.health}%</span></div>
       <div><b>{a.name}</b><small>{a.where} · {a.type}</small></div>
       <Summary rows={[['Last service', a.last], ['Next due', a.next], ['Vendor', a.vendor]]} />
-      <button className="ds-btn sm" onClick={() => ui.ai(`Create a work order to inspect ${a.name} at ${a.where}, assign ${a.vendor}`)}><Sparkles size={14} />Plan with AI</button>
+      <button className="ds-btn sm" onClick={() => ui.open({ type: 'workOrder', where: a.where, title: `Inspect ${a.name} (${a.type.toLowerCase()})` })}><Wrench size={14} />Create work order</button>
     </article>)}</div>}
     {openId && <WorkOrderModal id={openId} close={() => setOpenId(null)} />}
-    {creating && <NewWorkOrder close={() => setCreating(false)} onCreated={(id) => { setCreating(false); setOpenId(id) }} />}
   </div>
-}
-
-function NewWorkOrder({ close, onCreated }: { close: () => void; onCreated: (id: string) => void }) {
-  const { update } = useStore()
-  const ui = useUI()
-  const [category, setCategory] = useState('Plumbing')
-  const [who, setWho] = useState(D.categoryOwner.Plumbing!)
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    let id = ''
-    update((d) => { id = nextWorkOrderId(d); d.workOrders.unshift({ id, title: String(f.get('title')), where: String(f.get('where')), who, priority: String(f.get('priority')) as D.WorkOrder['priority'], status: 'Assigned', category, created: '12 Dec', due: String(f.get('due')), cost: 0, source: 'Staff', checklist: [{ text: 'Inspect and diagnose', done: false }, { text: 'Fix', done: false }, { text: 'Tenant sign-off', done: false }], parts: [], notes: [] }) })
-    ui.toast(`${id} created · assigned to ${who}`); onCreated(id)
-  }
-  return <Modal title="New work order" icon={<Wrench size={20} />} tone="amber" context="Maintenance · request → assign → fix → check → close" onClose={close}
-    footer={<><button className="ds-btn" onClick={close}>Cancel</button><button className="ds-btn dark" form="new-wo">Create work order</button></>}>
-    <form id="new-wo" className="ds-form grid2" onSubmit={submit}>
-      <label className="ds-label full">What needs fixing?<input className="ds-input" name="title" required autoFocus placeholder="e.g. Water leaking from bathroom ceiling" /></label>
-      <label className="ds-label">Where<input className="ds-input" name="where" required placeholder="e.g. Lakeview B · 7D" /></label>
-      <label className="ds-label">Category<select className="ds-input" value={category} onChange={(e) => { setCategory(e.target.value); setWho(D.categoryOwner[e.target.value] ?? 'Rafiq Khan') }}>{D.woCategories.map((c) => <option key={c}>{c}</option>)}</select></label>
-      <label className="ds-label">Assign to <small className="text-blue">auto-routed</small><select className="ds-input" value={who} onChange={(e) => setWho(e.target.value)}>{D.vendorsAndStaff.map((c) => <option key={c}>{c}</option>)}</select></label>
-      <label className="ds-label">Priority<select className="ds-input" name="priority" defaultValue="Normal">{['Urgent', 'High', 'Normal', 'Low'].map((c) => <option key={c}>{c}</option>)}</select></label>
-      <label className="ds-label">Due<select className="ds-input" name="due" defaultValue="14 Dec">{['12 Dec', '13 Dec', '14 Dec', '16 Dec', '20 Dec'].map((c) => <option key={c}>{c}</option>)}</select></label>
-    </form>
-  </Modal>
 }
 
 function WorkOrderModal({ id, close }: { id: string; close: () => void }) {

@@ -1,10 +1,12 @@
 # Qynesis Property ERP
 
-React, TypeScript, and Vite frontend for the first Qynesis demo. The screens and terminology draw on the supplied design package, with a responsive green theme and a dashboard-first demo entry point.
+React, TypeScript, and Vite frontend for the first Qynesis demo. The screens and terminology draw on the supplied design package, with a responsive green theme and a marketplace entry point.
+
+See the [engineering guide](docs/architecture.md) for the file structure, routing, data ownership and integration workflow.
 
 ## Run locally
 
-Requires Node.js 22.12 or later.
+Requires Node.js 22.12 or later. Run `npm run check` for tests, type checking and a production build.
 
 ```sh
 npm ci
@@ -57,3 +59,32 @@ The built-in ImageGen tool generated the architectural contact sheet stored in `
 The finance and operations workflows draw on US property ERP patterns for accounting, lease administration, and maintenance. Dubai references informed the cheque register and tenancy registration fields. [AppFolio accounting](https://www.appfolio.com/property-manager/accounting-reporting) · [Yardi Voyager Residential](https://www.yardi.com/product/voyager-residential/) · [Goyzer](https://www.goyzer.com/) · [PropSpace Manager](https://www.propspace.com/platform/propspace-manager)
 
 The demo uses synthetic data and browser-local state. Production deployment requires backend authentication and authorization, organization and property scoping, a shared data layer, and implementation of the live AI, payments, identity, and media services described in the architecture package. Clearing this site's browser storage resets demo edits.
+
+## Investor demo
+
+Run `node server/setupInvestments.mjs` once, then `npm run dev` or `npm run preview`. Open `/invest` or choose Invest in the marketplace. Use a fictional investor profile and sample PDFs only. Each tab has a separate investor sign-in. Use Refresh to see updates by other reviewers.
+
+The setup command creates a private local file at `~/.qynesis-investments/demo-access.txt` with four demo sign-ins. Canopy, Creek and Olaya each review one project's requests. The owner reviews alerts and holds, with no document downloads or allocation approvals. ERP account switching does not grant access. The server stores records and PDF data in a local JSON file under the same directory. Set INVEST_DATA to a private directory outside the web root for both setup and server to change storage.
+
+This single-process demo needs its Vite middleware. A static dist host alone cannot serve the investor API. No real identity checks, malware scanning, financial settlement or legal transfer are provided. Use fictional data only. File reuse checks compare exact bytes. Human review is required for alerts. Do not publish reviewer credentials or use this server with real investment paperwork.
+
+Run `node --test server/investments.test.mjs` to check role boundaries, intake, documents, alerts, approval capacity and milestones.
+
+### Hotel demo accounts
+
+Open `/demo` and search for a hotel or select its manager directly. Email sign-in uses the shared demo password above.
+
+| Hotel | Manager email | Currency |
+| --- | --- | --- |
+| Dhaka Garden Hotel | hotel-bd@demo.qynesis.test | BDT |
+| Dubai Creek House | hotel-uae@demo.qynesis.test | AED |
+| Riyadh Palm Suites | hotel-sa@demo.qynesis.test | SAR |
+| Hudson House NYC | hotel-us@demo.qynesis.test | USD |
+
+Each hotel starts with 12 rooms, 10 stays and two invoices with receipts. The date is set on first use in the hotel’s time zone. Changes persist in this browser. Use fictional guest data only.
+
+### Hotel dashboard and superadmin
+
+On `/demo`, select **Hotel Superadmin** or use `hotel-admin@demo.qynesis.test` with the shared demo password. All hotels lists the four samples and local hotel signups. Manage hotel changes the active property and retains the superadmin role. Use All hotels to switch again.
+
+Managers enter `/hotel` for the daily dashboard. The operational desk is at `/hotel/front-desk`. Bookings offers a five-day guest schedule in hotel local time and the room calendar. Confirmation acknowledges an existing reservation. Reserved nights already hold availability. Reports use booked rates before tax, separate from receipts. Staff shifts are same-day assignments. All roles and access checks here are for local demonstration only.

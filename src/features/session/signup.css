@@ -1,0 +1,18 @@
+.erp-start{min-height:100dvh;display:grid;place-items:center;padding:clamp(12px,4vw,56px);background:radial-gradient(ellipse at top left,#cceadf,transparent 65%),#f3f6f4;color:#17372f;color-scheme:light}
+.erp-start form{width:min(100%,680px);min-width:0;background:white;border-radius:26px;box-shadow:0 18px 65px #17372f12;padding:clamp(20px,4vw,42px)}
+.erp-start header,.erp-submit{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.erp-start a{font-size:14px;color:#12694e;font-weight:600}
+.erp-start a:first-child{font-size:21px;letter-spacing:-.8px}
+.erp-start h1{font-size:clamp(26px,4vw,35px);letter-spacing:-.045em;margin:28px 0 0}
+.erp-start p,.erp-start button span{font-size:14px;color:#536960;line-height:1.5;margin:8px 0 20px}
+.erp-start [role=alert]{color:#b33}
+.erp-pair{display:grid;gap:15px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+.erp-pair button{background:#fff;text-align:left;padding:18px;border:1px solid #cddbd6;border-radius:16px;color:#175b46;transition:background .2s,border-color .2s}
+.erp-pair button:is(:hover,[aria-pressed=true]){background:#effbf5;border-color:#10815c}
+.erp-pair button[aria-pressed=true]{box-shadow:0 0 0 1px #10815c}
+.erp-pair button svg+svg{float:right}
+.erp-pair strong{display:block;margin:12px 0 6px;font-size:16px}
+.erp-start label{display:grid;gap:7px;font-size:13px;font-weight:600;min-width:0}
+.erp-start :is(input,select){min-width:0;width:100%;border:1px solid #cddbd6;border-radius:10px;background:white;color:#17372f;height:44px;padding:0 10px;font-size:16px}
+.erp-start .erp-submit{background:#125d46;color:white;width:100%;border-radius:12px;padding:16px 20px;justify-content:center;font-weight:600}
+@media(max-width:560px){.erp-pair{grid-template-columns:1fr;gap:10px}.erp-pair button{padding:12px}.erp-pair strong{margin:4px 0}.erp-start form{border-radius:18px}}

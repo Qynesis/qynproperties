@@ -1,6 +1,7 @@
 import { Features } from "../../app/Features"
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import type { Tone } from './data'
 
 // ---------- formatting ----------
@@ -20,7 +21,8 @@ export type Flow =
   | { type: 'archive'; unit: string }
   | { type: 'supportAccess'; org: string }
   | { type: 'recordPayment'; tenant: string }
-  | { type: 'newLease' }
+  | { type: 'newLease'; id?: string; renew?: boolean }
+  | { type: 'workOrder'; where?: string; title?: string; onCreated?: (id: string) => void }
   | { type: 'form'; title: string; fields: string[]; submit: string; done: string; onSubmit?: (values: Record<string, string>) => void }
 
 export type UI = {
@@ -97,11 +99,32 @@ export function Chevrons({ steps, active }: { steps: readonly string[]; active: 
   return <ol className="ds-chevrons">{steps.map((step, index) => <li key={step} className={index === active ? 'active' : index < active ? 'done' : ''}>{index < active && <Check size={13} />}{step}</li>)}</ol>
 }
 
+// ---------- page tabs (shared with the section sidebar) ----------
+export type PageTabs = { tabs: readonly string[]; tab: string; pick: (next: string) => void } | null
+/** The shell listens here so its section sidebar can show — and switch — the current page's views. */
+export const PageTabsContext = createContext<(tabs: PageTabs) => void>(() => {})
+
+function usePageTabs(tabs: readonly string[] | undefined, tab: string | undefined, onTab: ((next: string) => void) | undefined) {
+  const publish = useContext(PageTabsContext)
+  const [params] = useSearchParams()
+  const wanted = params.get('tab')
+  const latest = useRef(onTab)
+  latest.current = onTab
+  const list = tabs?.join('\u0000') ?? ''
+  // Deep link: /page?tab=Name opens that view.
+  useEffect(() => { if (wanted && tabs?.includes(wanted) && wanted !== tab) latest.current?.(wanted) }, [wanted]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (tabs && tab && onTab) publish({ tabs, tab, pick: (next) => latest.current?.(next) })
+  }, [list, tab, publish]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => publish(null), [publish])
+}
+
 // ---------- page header ----------
 export function Header({ eyebrow, title, description, tabs, tab, onTab, actions, below, badge }: {
   eyebrow: string; title: ReactNode; description?: ReactNode; tabs?: readonly string[]; tab?: string; onTab?: (next: string) => void
   actions?: ReactNode; below?: ReactNode; badge?: ReactNode
 }) {
+  usePageTabs(tabs, tab, onTab)
   return <header className="ds-head">
     <div className="ds-head-text">
       <span className="ds-eyebrow">{eyebrow}</span>

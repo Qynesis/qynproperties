@@ -1,0 +1,95 @@
+.hotel-workspace{--hs-bg:rgba(255,255,255,.86);--hs-line:#8d919828;--hs-soft:#81869510;background:radial-gradient(ellipse at 15% 0,#e4e8ee,transparent 47%),linear-gradient(130deg,#f1f0ed,#e8e9e8);color:var(--ink,#18191c)}
+[data-theme=dark] .hotel-workspace{--hs-bg:#202226;--hs-soft:#ffffff0d;background:#141519}
+.hs-home{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.hs-head,.hs-box h2,.hs-line,.hs-brief>div,.hs-brief>div a,.hs-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hs-head{grid-column:1/-1;margin:4px 0 10px}
+.hs-head>div,.hs-head>h1{margin-right:auto}
+.hs-head small,.hs-box small{opacity:.68;font-size:13px}
+.hs-head h1{font-size:clamp(30px,3vw,48px);letter-spacing:-.055em;font-weight:500;line-height:1.14;margin:6px auto 0 0}
+.hs-head input.ds-input{width:auto}
+.hs-box{display:flex;flex-direction:column;gap:14px;min-width:0;padding:clamp(18px,1.7vw,30px);border-radius:26px;background:var(--hs-bg);border:1px solid #ffffff44;box-shadow:0 5px 18px #15171d03;overflow-wrap:anywhere}
+.hs-box h2{font-size:18px;font-weight:600;margin:0;letter-spacing:-.6px;justify-content:space-between}
+.hs-box h2 a,.hs-brief>div a,.hs-tabs button{font-size:13px;letter-spacing:0;background:var(--hs-soft);padding:9px 13px;border-radius:24px;font-weight:550;border:0;color:inherit}
+.hs-brief{grid-column:span 8;justify-content:space-between}
+.hs-brief h2{justify-content:start}
+.hs-brief i{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 0,#ffcd9c,#fa7337);color:white;width:37px;height:37px}
+.hs-brief p{font-size:clamp(21px,1.85vw,31px);font-weight:500;letter-spacing:-.04em;margin:0;line-height:1.32}
+.hs-review{grid-column:span 4;justify-content:space-between}
+.hs-review strong{font-size:20px;letter-spacing:-.65px}
+.hs-home .hs-kpi{grid-column:span 3;justify-content:space-between;min-height:212px;color:#092d20;background:radial-gradient(ellipse at 2% 0,#e4f6b1,transparent 65%),linear-gradient(150deg,#a5eac0,#43c389);overflow:hidden}
+.hs-home .hs-orange{background:radial-gradient(ellipse at 0 0,#edd6de,transparent 60%),linear-gradient(145deg,#ffc9a4,#ff934e);color:#491f10}
+.hs-kpi strong{font-size:clamp(52px,5vw,80px);line-height:1;letter-spacing:-.075em;font-weight:500}
+.hs-kpi span{font-size:13px;font-weight:550}
+.hs-half{grid-column:span 6;gap:7px}
+.hs-events{overflow:auto;max-height:165px}
+.hs-line{padding:12px 0;font-size:14px;border-bottom:1px solid var(--hs-line)}
+.hs-line:last-child{border:none}
+.hs-line b{font-weight:550;margin-right:auto}
+.hs-line time,.hs-line>span{border-radius:8px;background:var(--hs-soft);padding:6px 9px;font-size:12px}
+.hs-events time{background:#e6e3fb;color:#45416d}
+.hs-events .hs-line:nth-child(even) time{background:#daf6e8;color:#186144}
+.hs-home .hs-line:hover,.hs-box h2 a:hover,.hs-brief>div a:hover{background:#858b991d}
+.hs-portfolio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.hs-tabs button[aria-pressed=true]{background:#191c21;color:white}
+.hs-scroll{overflow:auto;max-height:570px}
+.hs-week{display:grid;grid-template-columns:55px repeat(5,minmax(145px,1fr));min-width:790px;gap:5px;font-size:13px}
+.hs-week>b,.hs-day{display:grid;place-items:center;min-height:42px;position:sticky;top:0;background:var(--card,#fff);color:inherit;border:0;font-weight:600}
+.hs-day[data-today=true]{border-radius:12px;background:#192c28;color:white}
+.hs-hour{display:contents}
+.hs-hour time{padding:16px 0;opacity:.7}
+.hs-cell{min-height:110px;background:var(--hs-soft);padding:5px;border-radius:13px}
+.hs-cell article{background:var(--card,#fff);border:1px solid var(--hs-line);border-radius:11px;overflow:hidden}
+.hs-cell article+article{margin-top:6px}
+.hs-cell button,.hs-cell article>span{display:grid;width:100%;padding:8px;gap:6px;border:0;background:none;color:inherit;text-align:left;font-size:13px}
+.hs-cell .hs-confirm,.hs-cell article>span{background:#212226;color:white;justify-content:center;font-size:12px}
+.hs-cell article>span{background:#d9f1df;color:#1f653b}
+.hs-cell article>span:is([data-label=Cancelled],[data-label=Missed]){background:#ffe0de;color:#943830}
+.hs-cell article>span[data-label=Departure]{background:#ffe8cd;color:#703e18}
+@media(max-width:1150px){
+ .hs-brief,.hs-review{grid-column:span 6}
+ .hs-home .hs-kpi{grid-column:span 6;min-height:170px}
+ .hs-home>.hs-half:nth-last-child(3){grid-column:1/-1}
+}
+@media(max-width:650px){
+ .hs-home{gap:10px}
+ .hs-head>div{flex-basis:100%}
+ .hs-brief,.hs-review,.hs-half{grid-column:1/-1}
+ .hs-head .ds-btn{flex:1;padding-inline:9px;font-size:13px}
+ .hs-box{border-radius:20px;padding:15px}
+ .hs-brief>div a{font-size:12px;padding:10px}
+ .hs-kpi h2{font-size:14px;line-height:1.15}
+ .hs-kpi svg{display:none}
+ .hs-kpi strong{font-size:44px}
+ .hs-line{gap:6px;font-size:13px}
+ .hs-agenda .plan-bar h2{flex-basis:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hs-box,.hs-cell article{animation:hs-appear .32s ease-out}
+ .hs-home a{transition:transform .2s,background .2s}
+ .hs-home a:hover{transform:translateY(-2px)}
+ @keyframes hs-appear{from{opacity:0;transform:translateY(6px)}}
+}
+.hs-cell .hs-info small{margin:0;font-size:12px;line-height:1.4}
+.hs-cell article:hover{box-shadow:0 3px 12px #1e2c4117}
+.hs-events .hs-line{padding:6px 0}
+.hs-events{max-height:174px}
+.hs-home>.hs-half .hs-line{padding-block:7px}
+.hotel-workspace .tn-m-hello b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:650px){
+ .hs-home>.hs-head small{font-size:12px}
+ .hs-home .hs-kpi{min-height:145px}
+ .hs-home>.hs-review{gap:9px}
+ .hs-agenda.hs-box{padding:10px}
+ .hs-hour time,.hs-week>b{position:sticky;left:0;opacity:1;background:var(--card,#fff);z-index:1}
+ .hs-week>b{z-index:2}
+}
+.erp-return{display:flex;align-items:center;gap:12px;padding:8px clamp(16px,3vw,40px);background:#7ba7981a;font-size:13px}
+.erp-return span{min-width:0;overflow-wrap:anywhere}
+.erp-return button{flex-shrink:0}
+.hotel-workspace .tn-item{padding-inline:12px;font-size:14px}
+@media(min-width:1501px) and (max-width:1740px){
+ .hotel-workspace .tn-item{padding-inline:9px;gap:5px;font-size:13px}
+}
+@media(min-width:821px) and (max-width:1000px){
+ .hotel-workspace .tn-item{padding-inline:10px}
+}

@@ -28,15 +28,17 @@ function valid(value: unknown): value is DesignState {
 type Store = { ds: DesignState; update: (change: (draft: DesignState) => void) => void; reset: () => void }
 const Context = createContext<Store | null>(null)
 
-export function DesignStore({ children }: { children: ReactNode }) {
-  const [ds, setDs] = useState<DesignState>(() => readLocal(STORE_KEY, initialState(), valid))
-  useEffect(() => { writeLocal(STORE_KEY, ds) }, [ds])
+export function DesignStore({ children, scope, hotel }: { children: ReactNode; scope?: string; hotel: boolean }) {
+  const key = scope ? STORE_KEY + ':' + scope : STORE_KEY
+  const fresh = () => hotel ? { ...initialState(), workOrders: [], invoices: [], leads: [], tenants: [], leases: [] } : initialState()
+  const [ds, setDs] = useState<DesignState>(() => readLocal(key, fresh(), valid))
+  useEffect(() => { writeLocal(key, ds) }, [key, ds])
   const update = useCallback((change: (draft: DesignState) => void) => setDs((current) => {
     const draft = structuredClone(current)
     change(draft)
     return draft
   }), [])
-  const reset = useCallback(() => setDs(initialState()), [])
+  const reset = useCallback(() => setDs(fresh()), [hotel])
   return <Context.Provider value={{ ds, update, reset }}>{children}</Context.Provider>
 }
 
