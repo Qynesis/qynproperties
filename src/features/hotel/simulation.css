@@ -14,7 +14,7 @@
 .sim-suite[data-state=Cleaning]{color:#bba8f8;background:#554080}
 .sim-suite[data-state=Blocked]{filter:grayscale(1);opacity:.63}
 .sim-suite[data-focus=true]{outline:2px solid #7fffd3}
-.sim-suite svg{width:100%;display:block;max-height:90px}
+.sim-suite>svg{width:100%;display:block;max-height:90px}
 .sim-suite>div{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:6px 9px;font-size:12px;flex-wrap:wrap}
 .sim-suite b{color:white}
 .sim-message{margin:18px 0 0;font-size:15px;font-weight:600;min-height:2.5em}
@@ -35,3 +35,27 @@
 }
 @media(max-width:900px){.sim-board{grid-template-columns:minmax(0,1fr)}.sim-stats{padding:15px}.sim-stats dl{display:grid;grid-template-columns:1fr auto;gap:8px}.sim-stats dd{margin:0;font-size:14px}.sim-stats h2{margin:0}}
 @media(max-width:560px){.sim-building{gap:3px;padding:4px}.sim-suite>div{padding:5px 1px;flex-direction:column;font-size:10px}.sim-controls{gap:5px}.sim-controls .ds-btn{font-size:12px;padding-inline:9px}.sim-player{padding:10px}.sim-time strong{font-size:24px}.sim-suite span{color:white}}
+
+/* rooms are buttons: photos, video tour, corridor camera */
+.sim-suite{position:relative;display:block;width:100%;border:0;padding:0;font:inherit;text-align:left;cursor:pointer}
+.sim-suite:hover{filter:brightness(1.15)}
+.sim-suite:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.sim-suite-tools{position:absolute;top:5px;right:5px;display:flex;gap:3px;opacity:0;transition:opacity .2s}
+.sim-suite-tools svg{padding:3px;box-sizing:content-box;border-radius:5px;background:#0009;color:#fff}
+.sim-suite:is(:hover,:focus-visible) .sim-suite-tools{opacity:1}
+@media(hover:none){.sim-suite-tools{opacity:.85}}
+.sim-time>span:nth-child(2){margin-left:auto;margin-right:6px}
+.sim-view-pick .ds-seg{background:#ffffff1f}
+.sim-view-pick .ds-seg button{color:#e3eef3}
+.sim-view-pick .ds-seg button[aria-pressed=true]{color:#10202c}
+.sim-free{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:14px 0 10px;font-size:13px;color:#bccece}
+.sim-free b{font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
+.sim-stats .rc{margin-bottom:18px;--rc-cell:#ffffff10}
+.sim-stats .rc-bar{background:#ffffff1c;height:9px}
+.sim-stats .rc-list{grid-template-columns:1fr;gap:4px}
+.sim-stats .rc-list div{grid-template-columns:auto 1fr auto auto;padding:6px 10px;border-radius:9px;column-gap:8px}
+.sim-stats .rc-list b{grid-column:auto;font-size:15px;margin:0}
+.sim-stats .rc-list small{grid-column:auto;min-width:30px;text-align:right}
+.sim-stats .rc-list span{font-size:12.5px;opacity:.9}
+@media(max-width:900px){.sim-stats .rc-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+@media(max-width:560px){.sim-time>span:nth-child(2){flex-basis:100%;order:3;margin:0}.sim-view-pick{margin-left:auto}}

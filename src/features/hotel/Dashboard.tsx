@@ -12,6 +12,8 @@ import { eventsFor, outlook, readDesk } from './overview'
 import { performanceFor } from './shift'
 import { localDate, nights, type Desk } from './stays'
 import { roster } from './roster'
+import { roomCounts } from './occupancy'
+import { RoomCountBar } from './RoomMedia'
 import './hotel-dash.css'
 
 // ---------- dot-matrix (LED) numbers ----------
@@ -84,6 +86,7 @@ export default function Dashboard() {
   const week = outlook(desk, today)
   const inHouse = desk.stays.filter((s) => s.status === 'In house').length
   const sellable = desk.rooms.filter((r) => r.state !== 'Blocked').length
+  const counts = roomCounts(desk, today)
 
   // ---------- toast with undo ----------
   const [toast, setToast] = useState<Toast>(null)
@@ -187,6 +190,18 @@ export default function Dashboard() {
         <div className="hd-actions"><button className="hd-btn dark" onClick={approve}>Approve</button><Link className="hd-btn" to={'/hotel/bookings?view=' + approval.id}>Review</Link></div>
       </div> : <div className="hd-empty"><Check size={18} />All caught up — nothing waiting for you.</div>}
       {pending.length > 1 && <Link className="hd-more" to="/hotel/bookings?pending=1">+{pending.length - 1} more · {pending[1]!.guest}<ArrowRight size={15} /></Link>}
+    </section>
+
+    <section className="hd-card hd-rooms">
+      <div className="hd-row"><div className="hd-who"><h2>Rooms right now</h2><small>{counts.total} rooms · {counts.by.Blocked ? `${counts.by.Blocked} blocked · ` : ''}updates as guests check in and out</small></div><span className="grow" /><Link className="hd-pill" to="/hotel/simulation">Cameras & room media</Link><Link className="hd-pill" to="/hotel/rooms">Room board</Link></div>
+      {counts.total ? <>
+        <div className="hd-rooms-big">
+          <Link to="/hotel/rooms?status=Available" className="free"><small>Available now</small><b>{counts.free}</b><span>of {counts.sellable} sellable</span></Link>
+          <Link to="/hotel/rooms?status=Occupied" className="taken"><small>Occupied</small><b>{counts.by.Occupied}</b><span>{counts.occupancy}% occupancy</span></Link>
+          <Link to="/hotel/rooms?status=Arrivals" className="soon"><small>Arriving today</small><b>{counts.by.Arrivals}</b><span>{counts.by.Cleaning} still cleaning</span></Link>
+        </div>
+        <RoomCountBar by={counts.by} total={counts.total} link={(s) => '/hotel/rooms?status=' + s} />
+      </> : <div className="hd-empty"><BedDouble size={18} />No rooms yet. <Link to="/hotel/rooms?room=1">Add your first room</Link> to start counting.</div>}
     </section>
 
     <Link to="/hotel/rooms" className="hd-tile-big green">

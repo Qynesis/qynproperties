@@ -14,6 +14,7 @@ import { useStore } from '../features/design/store'
 import { SectionContext } from '../features/copilot/sectionContext'
 import { navGroups, screens } from './navigation'
 import { resolveSection, SubNav } from './SubNav'
+import { AppHealth, PageGuide } from './PageGuide'
 import { controlOf, holdOf, onControlChange, screenBlocked, workspaceIdOf } from '../features/platform/erpControl'
 
 const noop = () => {}
@@ -197,13 +198,17 @@ export function Shell() {
     <main ref={content} className={`ds-main ${section ? 'has-sub' : ''} ${section && collapsed ? 'mini' : ''}`} id="main-content" tabIndex={-1}>
       {section && <SubNav section={section} current={current} icon={sectionTop?.icon ?? current?.icon ?? LayoutGrid} tabs={pageTabs} badges={badges} create={newItems} collapsed={collapsed} setCollapsed={setCollapsed} />}
       <div className="sn-content">
+        <AppHealth />
         {account.managedBy && wsControl && wsControl.status !== 'Active' && <div className={`erp-banner ${wsControl.status === 'Restricted' ? 'warn' : 'bad'}`}><b>{wsControl.status}</b><span>{wsControl.reason || 'Set by the platform'} · its own users {wsControl.status === 'Restricted' ? 'have limited access' : 'cannot sign in'}. You are viewing as platform staff.</span></div>}
         {!account.managedBy && wsControl?.readOnly && !hold && <div className="erp-banner warn"><b>Read-only</b><span>The platform has made this workspace read-only{wsControl.reason ? ` · ${wsControl.reason}` : ''}. You can view but not change data.</span></div>}
         {hold && !account.managedBy
           ? <div className="erp-hold"><span className="erp-hold-ico">{hold.status === 'Deleted' ? '×' : '❚❚'}</span><h1>{hold.status === 'Deleted' ? 'This workspace has been deleted' : 'This workspace is on hold'}</h1>
             <p>{hold.reason || 'The Qynesis platform team has paused access to this workspace.'}</p><p className="ds-muted">Your data is kept safe{hold.status === 'Deleted' ? ' for 30 days' : ''}. Contact Qynesis support to restore access.</p>
             <button className="ds-btn dark" onClick={() => navigate('/demo')}>Switch account</button></div>
-          : <PageTabsContext.Provider value={setPageTabs}><SectionContext.Provider value={noop}><Outlet /></SectionContext.Provider></PageTabsContext.Provider>}
+          : <>{current && <PageGuide current={current} tabs={pageTabs} available={available} accountId={account.id}
+              area={navGroups.find((g) => g.groups.includes(current.group))?.title ?? current.group}
+              section={section?.title ?? navGroups.find((g) => g.groups.includes(current.group))?.title ?? current.group} home={section?.pages[0]?.path ?? account.home} />}
+            <PageTabsContext.Provider value={setPageTabs}><SectionContext.Provider value={noop}><Outlet /></SectionContext.Provider></PageTabsContext.Provider></>}
       </div>
     </main>
     <nav className="tabbar" aria-label="Quick navigation">

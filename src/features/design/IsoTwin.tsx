@@ -47,9 +47,9 @@ export function IsoTwin({ floors, gap = 46, rotation = 0, selected, onSelect, la
           const inset = 0.07
           const pts = poly([project(c + inset, r + inset), project(c + 1 - inset, r + inset), project(c + 1 - inset, r + 1 - inset), project(c + inset, r + 1 - inset)])
           const [cx, cy] = project(c + 0.5, r + 0.5)
-          if (cell.void) return <polygon key={cell.id} points={pts} fill={onSelect ? '#ffffff01' : 'none'} stroke="#d6d6db" strokeDasharray="3 3" className={onSelect ? 'iso-void clickable' : undefined} onClick={onSelect ? () => onSelect(cell.id, fi) : undefined} />
+          if (cell.void) return <polygon key={cell.id} data-cell={cell.id} points={pts} fill={onSelect ? '#ffffff01' : 'none'} stroke="#d6d6db" strokeDasharray="3 3" className={onSelect ? 'iso-void clickable' : undefined} onClick={onSelect ? () => onSelect(cell.id, fi) : undefined} />
           const isSelected = cell.id === selected
-          return <g key={cell.id} className={`iso-unit ${onSelect ? 'clickable' : ''}`} onClick={onSelect ? () => onSelect(cell.id, fi) : undefined}
+          return <g key={cell.id} data-cell={cell.id} className={`iso-unit ${onSelect ? 'clickable' : ''}`} onClick={onSelect ? () => onSelect(cell.id, fi) : undefined}
             role={onSelect ? 'button' : undefined} tabIndex={onSelect ? 0 : undefined} aria-label={cell.title ?? cell.label}
             onKeyDown={onSelect ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(cell.id, fi) } } : undefined}>
             <polygon points={pts} fill={cell.color} stroke={isSelected ? '#0071e3' : cell.outline ? '#c7c7cc' : 'none'} strokeWidth={isSelected ? 3 : 1} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle, ArrowUpRight, BedDouble, Building2, CalendarPlus, Check, CheckCircle2, Clock, Copy, Download, Eye, ImagePlus, KanbanSquare, Link2, List, Mail, MapPin,
@@ -67,7 +67,10 @@ export default function ChannelCrm({ screen }: { screen: Screen }) {
   const lateReplies = orders.filter((o) => o.status === 'New' && Date.now() - Date.parse(o.created) > conn.responseHours * 3600000).length
   const who = account.name
 
-  function edit(l: ChannelListing | null) { setDraft(l ? structuredClone(l) : null); setTab('Publish') }
+  // Unsaved listing edits: ask before throwing them away.
+  const dirty = useRef(false)
+  const leaveOk = () => !dirty.current || confirm('You have unsaved listing changes. Discard them?')
+  function edit(l: ChannelListing | null) { if (tab === 'Publish' && !leaveOk()) return; dirty.current = false; setDraft(l ? structuredClone(l) : null); setTab('Publish') }
   function run(fn: () => unknown, done?: string) {
     try { fn(); if (done) ui.toast(done); setTick((n) => n + 1); return true } catch (e) { ui.toast(e instanceof Error ? e.message : 'Something went wrong'); return false }
   }
@@ -76,7 +79,7 @@ export default function ChannelCrm({ screen }: { screen: Screen }) {
     <Header eyebrow={hotel ? 'Hotel · online distribution' : 'Leasing · online distribution'} title="Marketplace CRM"
       description={hotel ? 'Publish room types to the Qynesis marketplace, then confirm bookings straight into the front desk. Every order shows which listing, room type and room it came from.'
         : 'Publish units to the Qynesis marketplace for rent, lease or sale, then process applications, offers and viewings. Every order shows which building and unit it came from.'}
-      tabs={tabs} tab={tab} onTab={(t) => { setTab(t); if (t !== 'Publish') setDraft(null); const next = new URLSearchParams(params); next.set('tab', t); next.delete('order'); setParams(next, { replace: true }) }}
+      tabs={tabs} tab={tab} onTab={(t) => { if (tab === 'Publish' && t !== 'Publish' && !leaveOk()) return; if (t !== 'Publish') dirty.current = false; setTab(t); if (t !== 'Publish') setDraft(null); const next = new URLSearchParams(params); next.set('tab', t); next.delete('order'); setParams(next, { replace: true }) }}
       actions={<><Link className="ds-btn" to={hotel ? '/marketplace?intent=Stay' : '/marketplace'} target="_blank"><ArrowUpRight size={16} />Marketplace</Link>
         {editable && <button className="ds-btn dark" onClick={() => edit(null)}><Plus size={16} />{hotel ? 'Publish room type' : 'Publish unit'}</button>}</>} />
 
@@ -94,7 +97,7 @@ export default function ChannelCrm({ screen }: { screen: Screen }) {
 
     {tab === 'Orders' && <Orders orders={orders} listings={listings} hotel={hotel} late={conn.responseHours} open={(o) => setOpenId(o.id)} initial={params.get('status') ?? ''} />}
     {tab === 'Listings' && <Listings listings={listings} orders={orders} hotel={hotel} editable={editable} edit={edit} run={run} who={who} />}
-    {tab === 'Publish' && <Publish key={draft?.id ?? 'new'} ws={ws} hotel={hotel} initial={draft} editable={editable} who={who}
+    {tab === 'Publish' && <Publish key={draft?.id ?? 'new'} ws={ws} hotel={hotel} initial={draft} editable={editable} who={who} onDirty={(v) => { dirty.current = v }}
       done={(l) => { setDraft(null); setTab('Listings'); ui.toast(l.status === 'Live' ? `“${l.title}” is live on the marketplace` : `“${l.title}” saved as a draft`); setTick((n) => n + 1) }} />}
     {tab === 'Customers' && <Customers orders={orders} open={(o) => setOpenId(o.id)} />}
     {tab === 'Performance' && <Performance orders={orders} listings={listings} cur={cur} />}
@@ -343,7 +346,7 @@ async function shrink(file: File) {
   } finally { URL.revokeObjectURL(url) }
 }
 
-function Publish({ ws, hotel, initial, editable, who, done }: { ws: string; hotel: boolean; initial: ChannelListing | null; editable: boolean; who: string; done: (l: ChannelListing) => void }) {
+function Publish({ ws, hotel, initial, editable, who, done, onDirty }: { ws: string; hotel: boolean; initial: ChannelListing | null; editable: boolean; who: string; done: (l: ChannelListing) => void; onDirty: (dirty: boolean) => void }) {
   const ui = useUI()
   const [l, setL] = useState<ChannelListing>(() => initial ?? { ...newListing(ws), ...(hotel ? { type: 'Hotel', intent: 'Stay' as Intent, amenities: ['Breakfast', 'Wi-Fi', 'Air conditioning', '24-hour reception'] } : {}) })
   const [error, setError] = useState('')
@@ -352,7 +355,15 @@ function Publish({ ws, hotel, initial, editable, who, done }: { ws: string; hote
   const types = useMemo(() => hotel ? roomTypes(ws) : [], [hotel, ws])
   const units = useMemo(() => hotel ? [] : propertyUnits(), [hotel])
   const taken = new Set(listingsOf(ws).filter((x) => x.id !== l.id && x.status !== 'Archived').map((x) => x.source.ref))
-  const set = (patch: Partial<ChannelListing>) => { setError(''); setL((x) => ({ ...x, ...patch })) }
+  const [changed, setChanged] = useState(false)
+  const set = (patch: Partial<ChannelListing>) => { setError(''); setChanged(true); onDirty(true); setL((x) => ({ ...x, ...patch })) }
+  // Warn before closing the tab with unsaved changes.
+  useEffect(() => {
+    if (!changed) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [changed])
   const existing = !!initial && listingsOf(ws).some((x) => x.id === initial.id)
 
   function pickType(t: typeof types[number]) {
@@ -379,7 +390,9 @@ function Publish({ ws, hotel, initial, editable, who, done }: { ws: string; hote
   function submit(status: ListingStatus) {
     try {
       if (!l.source.ref) throw Error(hotel ? 'Pick the room type this listing sells.' : 'Pick the unit this listing is for.')
-      done(saveListing({ ...l, status }, who))
+      const saved = saveListing({ ...l, status }, who)
+      setChanged(false); onDirty(false)
+      done(saved)
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save') }
   }
   const checks: [string, boolean][] = [[hotel ? 'Linked to a room type' : 'Linked to a unit', !!l.source.ref], ['Title', !!l.title.trim()], ['Price above zero', l.price > 0], ['At least one photo', l.photos.length > 0], ['Description (20+ characters)', l.summary.trim().length >= 20]]

@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { BedDouble, CalendarPlus, CheckCircle2, ChevronRight, CircleSlash, DoorOpen, Download, LayoutGrid, List, LogIn, MoreHorizontal, Search, Sparkles, Star, Users, Wrench } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { BedDouble, CalendarPlus, Images, CheckCircle2, ChevronRight, CircleSlash, DoorOpen, Download, LayoutGrid, List, LogIn, MoreHorizontal, Search, Sparkles, Star, Users, Wrench } from 'lucide-react'
 import { Dialog } from '../../shared/ui/Dialog'
 import { downloadCsv } from '../../shared/lib/download'
 import { useUI } from '../design/kit'
@@ -7,6 +8,8 @@ import { RoomForm } from './BookingForm'
 import { hotelClasses, serviceTasks, type HotelClass } from './classes'
 import { categories, editRoom, roomBoard, type Category, type RoomRow } from './roomBoard'
 import { active, changeRoom, transition, type Desk } from './stays'
+import { useSession } from '../session/session'
+import { camerasFor, RoomMediaModal } from './RoomMedia'
 import './rooms.css'
 
 const icons = [BedDouble,DoorOpen,Users,LogIn,Sparkles,CircleSlash]
@@ -25,7 +28,12 @@ const date = (s:string) => new Date(s).toLocaleDateString('en-US',{month:'short'
 export function Rooms({desk,today,tier,currency,money,commit,book,inspect}:Props) {
   const ui = useUI()
   const rows = roomBoard(desk,today)
-  const [filter,choose] = useState<Category>('All rooms')
+  const [params] = useSearchParams()
+  const wanted = categories.find(c=>c===params.get('status'))
+  const [filter,choose] = useState<Category>(wanted ?? 'All rooms')
+  useEffect(()=>{ if (wanted) choose(wanted) },[wanted])
+  const ws = useSession().account.workspace?.id ?? ''
+  const [media,showMedia] = useState('')
   const [floor,setFloor] = useState('')
   const [type,setType] = useState('')
   const [query,search] = useState('')
@@ -141,6 +149,7 @@ export function Rooms({desk,today,tier,currency,money,commit,book,inspect}:Props
             <span>Capacity {room.capacity} · Base rate {money(room.rate)} / night</span>
             {[selected.current,...selected.reservations].map(s=>s && <button className="rb-detail" key={s.id} onClick={()=>{open(undefined);inspect(s.id)}}>
               {s.guest} · {s.status} · {date(s.start)} – {date(s.end)} <ChevronRight size={16}/></button>)}
+            <button className="ds-btn" onClick={()=>{const n=number;open(undefined);showMedia(n)}}><Images size={16}/>Photos, video & camera</button>
             <button className="ds-btn" onClick={()=>open('edit',selected)}>Edit room and rate</button>
             <button className="ds-btn" onClick={()=>{open(undefined);ui.open({type:'workOrder',where:'Room '+number})}}><Wrench size={16}/>Maintenance</button>
             {!selected.current && room.state==='Ready' && <>
@@ -170,5 +179,6 @@ export function Rooms({desk,today,tier,currency,money,commit,book,inspect}:Props
         </>}
       </div>
     </Dialog>}
+    {media && rows.some(r=>r.room.number===media) && <RoomMediaModal ws={ws} row={rows.find(r=>r.room.number===media)!} cams={camerasFor(rows)} date={today} money={money} onClose={()=>showMedia('')}/>}
   </section>
 }

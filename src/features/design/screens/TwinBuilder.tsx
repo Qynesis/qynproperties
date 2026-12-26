@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, ArrowUpDown, Building, CheckCircle2, Copy, Eraser, Footprints, History, Layers, MousePointer2, Paintbrush, Plus, Redo2, RotateCcw, RotateCw,
+  AlertTriangle, ArrowUpDown, Box, Building, CheckCircle2, ChevronDown, ChevronUp, Grid3x3, Copy, Eraser, Footprints, History, Layers, MousePointer2, Paintbrush, Plus, Redo2, RotateCcw, RotateCw,
   Trash2, Undo2, Upload, XCircle,
 } from 'lucide-react'
 import * as D from '../data'
 import { Header, Pill, taka, useUI } from '../kit'
 import { IsoTwin, type IsoFloor } from '../IsoTwin'
+import { ZoomStage } from '../ZoomStage'
 import '../twin.css'
 
 // ---------- model ----------
@@ -58,9 +59,10 @@ function stats(plan: Plan) {
 }
 
 type Check = { level: 'error' | 'warn' | 'ok'; text: string }
-function validate(plan: Plan): Check[] {
+function validateFloor(plan: Plan, f: number): Check[] {
   const out: Check[] = []
-  plan.floors.forEach((fl, f) => {
+  const fl = plan.floors[f]!
+  {
     const cells: [number, number, Cell][] = []
     for (let r = 0; r < plan.rows; r++) for (let c = 0; c < plan.cols; c++) cells.push([r, c, cellOf(plan, f, r, c)])
     const units = cells.filter(([, , x]) => x.kind === 'unit')
@@ -76,7 +78,11 @@ function validate(plan: Plan): Check[] {
       return ![[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].some(([a, b]) => { const k = cellOf(plan, f, a!, b!).kind; return k === 'walkway' || k === 'core' })
     })
     if (noAccess.length) out.push({ level: 'warn', text: `${fl.name}: ${noAccess.map(([r, c]) => code(r, c)).join(', ')} can't be reached — no walkway, lift or outside wall next to it` })
-  })
+  }
+  return out
+}
+function validate(plan: Plan): Check[] {
+  const out = plan.floors.flatMap((_, f) => validateFloor(plan, f))
   if (!out.length) out.push({ level: 'ok', text: 'Every floor has units, access and unique names' })
   return out
 }
@@ -101,6 +107,35 @@ function load(): Saved {
   return { plan, published: [{ v: 4, at: '2 Dec 2026', note: 'Imported from Central-Plaza-v4.dwg', units: stats(plan).units, area: stats(plan).area, plan }] }
 }
 
+// ---------- flat floor plan (top view, readable when zoomed) ----------
+const CW = 132, CH = 96, M = 26
+function FlatPlan({ plan, f, selected, onSelect }: { plan: Plan; f: number; selected?: string; onSelect: (id: string) => void }) {
+  const W = plan.cols * CW + M + 8, H = plan.rows * CH + M + 8
+  return <svg className="tb-flat" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${plan.floors[f]!.name} floor plan`}>
+    {Array.from({ length: plan.cols }, (_, c) => <text key={'c' + c} className="tb-flat-axis" x={M + c * CW + CW / 2} y={16} textAnchor="middle">{c + 1}</text>)}
+    {Array.from({ length: plan.rows }, (_, r) => <text key={'r' + r} className="tb-flat-axis" x={12} y={M + r * CH + CH / 2} textAnchor="middle" dominantBaseline="central">{String.fromCharCode(65 + r)}</text>)}
+    <rect x={M - 4} y={M - 4} width={plan.cols * CW + 8} height={plan.rows * CH + 8} rx={10} className="tb-flat-slab" />
+    {Array.from({ length: plan.rows }, (_, r) => Array.from({ length: plan.cols }, (_, c) => {
+      const x = cellOf(plan, f, r, c), id = `${f}-${r}-${c}`, X = M + c * CW + 3, Y = M + r * CH + 3, w = CW - 6, h = CH - 6
+      const on = id === selected
+      const fill = x.kind === 'unit' ? typeDefaults[x.type].color : x.kind === 'walkway' ? kindColor.walkway : x.kind === 'core' ? kindColor.core : 'transparent'
+      const label = x.kind === 'unit' ? `${x.type} ${x.name}, ${x.area} square feet, ${x.rooms} rooms, rent ${x.rent}` : x.kind === 'walkway' ? `Walkway ${code(r, c)}` : x.kind === 'core' ? `Lift and stairs ${code(r, c)}` : `Empty ${code(r, c)}`
+      return <g key={id} data-cell={id} className="clickable tb-flat-cell" role="button" tabIndex={0} aria-label={label} aria-pressed={on}
+        onClick={() => onSelect(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } }}>
+        <rect x={X} y={Y} width={w} height={h} rx={8} fill={fill} stroke={on ? '#0071e3' : x.kind === 'void' ? '#c7c7cc' : x.kind === 'walkway' ? '#d2d2d7' : '#0000'} strokeWidth={on ? 3 : 1.2} strokeDasharray={x.kind === 'void' ? '5 4' : undefined} />
+        {x.kind === 'unit' ? <>
+          <text x={X + 10} y={Y + 22} className="tb-flat-name">{x.name || '—'}</text>
+          <text x={X + w - 10} y={Y + 22} className="tb-flat-small" textAnchor="end">{code(r, c)}</text>
+          <text x={X + 10} y={Y + 41} className="tb-flat-small">{x.type} · {x.rooms} room{x.rooms === 1 ? '' : 's'}</text>
+          <text x={X + 10} y={Y + 58} className="tb-flat-small">{x.area.toLocaleString('en-IN')} sq ft</text>
+          <text x={X + 10} y={Y + 76} className="tb-flat-rent">৳{x.rent.toLocaleString('en-IN')}/mo</text>
+        </> : <text x={X + w / 2} y={Y + h / 2} textAnchor="middle" dominantBaseline="central" className={`tb-flat-kind ${x.kind}`}>{x.kind === 'walkway' ? 'Walkway' : x.kind === 'core' ? 'Lift & stairs' : 'Empty'}</text>}
+        <title>{label}</title>
+      </g>
+    }))}
+  </svg>
+}
+
 // =====================================================================
 // Twin builder
 // =====================================================================
@@ -117,6 +152,7 @@ export function TwinBuilder() {
   const [scope, setScope] = useState<number | 'all'>('all')
   const [sel, setSel] = useState<{ f: number; r: number; c: number } | null>({ f: 0, r: 0, c: 1 })
   const [rotation, setRotation] = useState(0)
+  const [look, setLook] = useState<'3D' | 'Plan'>('3D')
   const [note, setNote] = useState('')
   const [savedAt, setSavedAt] = useState<string>('')
 
@@ -158,6 +194,21 @@ export function TwinBuilder() {
     const t = templates[name]!()
     commit(t); setPaint(t.defaultType); setScope('all'); setSel(null); ui.toast(`${name} template loaded`)
   }
+
+  function showFloor(next: number | 'all') {
+    setScope(next)
+    if (next === 'all') setLook('3D')
+    else if (sel && sel.f !== next) setSel({ ...sel, f: next })
+  }
+  const stepFloor = (d: 1 | -1) => showFloor(scope === 'all' ? (d > 0 ? 0 : plan.floors.length - 1) : clampFloor(scope + d))
+  const clampFloor = (n: number) => Math.max(0, Math.min(plan.floors.length - 1, n))
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (mode !== 'Draw' || (e.target as HTMLElement).closest('input,textarea,select,dialog')) return
+      if (e.key === 'PageUp') { e.preventDefault(); stepFloor(1) } else if (e.key === 'PageDown') { e.preventDefault(); stepFloor(-1) }
+    }
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
+  })
 
   const model: IsoFloor[] = useMemo(() => {
     const floors = scope === 'all' ? plan.floors.map((_, i) => i) : [scope]
@@ -220,8 +271,45 @@ export function TwinBuilder() {
 </div>
         {tool === 'Unit' && <div className="tb-paint">{unitTypes.map((t) => <button key={t} aria-pressed={paint === t} className={paint === t ? 'on' : ''} onClick={() => setPaint(t)}><i style={{ background: typeDefaults[t].color }} />{t}</button>)}</div>}
         <div className="tb-hintrow"><p className="tb-hint">{tools.find(([t]) => t === tool)![2]}{tool !== 'Select' && ` — applies to ${scope === 'all' ? 'every floor' : plan.floors[scope]!.name}`}. Ctrl+Z undoes.</p>
-          <button className="ds-icon-btn soft" aria-label="Rotate left" onClick={() => setRotation((r) => r - 1)}><RotateCcw size={16} /></button><button className="ds-icon-btn soft" aria-label="Rotate right" onClick={() => setRotation((r) => r + 1)}><RotateCw size={16} /></button></div>
-        <div className="tb-canvas"><IsoTwin key={`${scope}-${plan.rows}-${plan.cols}`} floors={model} gap={scope === 'all' ? Math.max(30, 62 - plan.floors.length * 4) : 0} rotation={rotation} onSelect={click} selected={sel ? `${sel.f}-${sel.r}-${sel.c}` : undefined} /></div>
+          <div className="tb-look" role="group" aria-label="View">
+            <button aria-pressed={look === '3D'} onClick={() => setLook('3D')} title="3D model"><Box size={15} />3D</button>
+            <button aria-pressed={look === 'Plan'} onClick={() => { if (scope === 'all') setScope(sel?.f ?? 0); setLook('Plan') }} title="Flat floor plan of one floor — easiest to check"><Grid3x3 size={15} />Plan</button>
+          </div>
+          {look === '3D' && <><button className="ds-icon-btn soft" aria-label="Rotate left" onClick={() => setRotation((r) => r - 1)}><RotateCcw size={16} /></button><button className="ds-icon-btn soft" aria-label="Rotate right" onClick={() => setRotation((r) => r + 1)}><RotateCw size={16} /></button></>}</div>
+        <div className="tb-view">
+          <nav className="tb-floorbar" aria-label="Choose a floor to check">
+            <button className="tb-fstep" aria-label="Floor up (Page Up)" title="Floor up (Page Up)" disabled={scope === plan.floors.length - 1} onClick={() => stepFloor(1)}><ChevronUp size={15} /></button>
+            <div className="tb-flist">
+              {plan.floors.map((fl, f) => ({ fl, f })).reverse().map(({ fl, f }) => {
+                const issues = validateFloor(plan, f)
+                const lvl = issues.some((c) => c.level === 'error') ? 'error' : issues.length ? 'warn' : 'ok'
+                return <button key={f} aria-pressed={scope === f} onClick={() => showFloor(f)} title={`${fl.name} — ${issues.length ? issues.map((c) => c.text).join('; ') : 'no issues'}`}>
+                  <i className={`tb-fdot ${lvl}`} aria-label={lvl === 'ok' ? 'No issues' : lvl === 'error' ? 'Has errors' : 'Has warnings'} /><span>{fl.name}</span></button>
+              })}
+            </div>
+            <button className="tb-fstep" aria-label="Floor down (Page Down)" title="Floor down (Page Down)" disabled={scope === 0} onClick={() => stepFloor(-1)}><ChevronDown size={15} /></button>
+            <button className="tb-fall" aria-pressed={scope === 'all'} onClick={() => showFloor('all')}>All floors</button>
+          </nav>
+          <div className="tb-canvas">
+            <ZoomStage resetKey={`${scope}-${look}-${rotation}-${plan.rows}-${plan.cols}-${plan.floors.length}`} focus={sel ? `${sel.f}-${sel.r}-${sel.c}` : ''}>
+              {look === 'Plan' && scope !== 'all'
+                ? <FlatPlan plan={plan} f={scope} selected={sel ? `${sel.f}-${sel.r}-${sel.c}` : undefined} onSelect={click} />
+                : <IsoTwin key={`${scope}-${plan.rows}-${plan.cols}`} floors={model} gap={scope === 'all' ? Math.max(30, 62 - plan.floors.length * 4) : 0} rotation={rotation} onSelect={click} selected={sel ? `${sel.f}-${sel.r}-${sel.c}` : undefined} />}
+            </ZoomStage>
+          </div>
+        </div>
+        {scope !== 'all' && (() => {
+          const issues = validateFloor(plan, scope)
+          const cells = Array.from({ length: plan.rows * plan.cols }, (_, i) => cellOf(plan, scope, Math.floor(i / plan.cols), i % plan.cols))
+          const units = cells.filter((x) => x.kind === 'unit')
+          return <div className="tb-floorinfo">
+            <div className="tb-floorhead"><b>{plan.floors[scope]!.name}</b><span>Floor {scope + 1} of {plan.floors.length}</span>
+              <span>{units.length} units · {units.reduce((a, u) => a + u.rooms, 0)} rooms · {units.reduce((a, u) => a + u.area, 0).toLocaleString('en-IN')} sq ft · {taka(units.reduce((a, u) => a + u.rent, 0))}/mo</span>
+              <span>{cells.filter((x) => x.kind === 'walkway').length} walkway · {cells.filter((x) => x.kind === 'core').length} lift</span></div>
+            <ul className="tb-checks">{issues.length ? issues.map((c, i) => <li key={i} className={c.level}>{c.level === 'error' ? <XCircle size={15} /> : <AlertTriangle size={15} />}<span>{c.text.replace(plan.floors[scope]!.name + ': ', '')}</span></li>)
+              : <li className="ok"><CheckCircle2 size={15} /><span>This floor is ready — units named, reachable, with a lift or stairs.</span></li>}</ul>
+          </div>
+        })()}
       </section>
 
       <section className="ds-card ds-panel tb-side">

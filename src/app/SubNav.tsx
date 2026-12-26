@@ -1,8 +1,11 @@
-import { useState } from 'react'
-import { ChevronDown, ChevronsLeft, ChevronsRight, Layers3, Link2, Plus, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronsLeft, ChevronsRight, History, Layers3, Link2, Plus, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import type { PageTabs } from '../features/design/kit'
 import type { Screen } from './navigation'
+import { useSession } from '../features/session/session'
+import { guides } from './guides'
+import { onRecentChange, readRecent } from './PageGuide'
 import './subnav.css'
 
 /** Which pages belong under each top-bar item. The first page is the section's home. */
@@ -78,6 +81,11 @@ export function SubNav({ section, current, icon: Icon, tabs, badges, create, col
   badges: Record<string, number | undefined>; create: CreateItem[]; collapsed: boolean; setCollapsed: (v: boolean) => void
 }) {
   const navigate = useNavigate()
+  const { account } = useSession()
+  const [recent, setRecent] = useState(() => readRecent(account.id))
+  useEffect(() => { setRecent(readRecent(account.id)); return onRecentChange(() => setRecent(readRecent(account.id))) }, [account.id])
+  // Recently visited pages from other sections, so users can jump back without hunting.
+  const recentShown = recent.filter((r) => r.key !== current?.key && !section.pages.some((p) => p.key === r.key)).slice(0, 4)
   const [open, setOpen] = useState<string[]>([])
   const actions = create.filter((c) => section.create.includes(c.label))
   const toggle = (k: string) => setOpen((o) => o.includes(k) ? o.filter((x) => x !== k) : [...o, k])
@@ -98,7 +106,7 @@ export function SubNav({ section, current, icon: Icon, tabs, badges, create, col
       const badge = badges[page.key]
       return <div key={page.key} className={`sn-page ${here ? 'here' : ''}`} style={{ animationDelay: `${i * 35}ms` }}>
         <div className="sn-row">
-          <NavLink to={page.path} end className="sn-link" title={page.title}><PageIcon size={17} strokeWidth={1.8} /><span>{page.title}</span>{!!badge && <i className="sn-badge">{badge}</i>}</NavLink>
+          <NavLink to={page.path} end className="sn-link" title={guides[page.key] ? `${page.title} — ${guides[page.key]!.summary}` : page.title}><PageIcon size={17} strokeWidth={1.8} /><span>{page.title}</span>{!!badge && <i className="sn-badge">{badge}</i>}</NavLink>
           {!here && list.length > 0 && <button className={`sn-more ${expanded ? 'open' : ''}`} aria-label={`${expanded ? 'Hide' : 'Show'} ${page.title} views`} aria-expanded={expanded} onClick={() => toggle(page.key)}><ChevronDown size={15} /></button>}
         </div>
         {expanded && list.length > 0 && <div className="sn-views" role="list">{list.map((v) => {
@@ -108,6 +116,8 @@ export function SubNav({ section, current, icon: Icon, tabs, badges, create, col
         })}</div>}
       </div>
     })}</nav>
+    {recentShown.length > 0 && <><div className="sn-h">Recent</div>
+      <div className="sn-links">{recentShown.map((r) => <Link key={r.key} to={r.path} className="sn-link small" title={guides[r.key]?.summary ?? r.title}><History size={15} /><span>{r.title}</span></Link>)}</div></>}
     {section.links.length > 0 && <><div className="sn-h">Shortcuts</div>
       <div className="sn-links">{section.links.map((l) => <Link key={l.to} to={l.to} className="sn-link small" title={l.label}><Link2 size={15} /><span>{l.label}</span></Link>)}</div></>}
     {actions.length > 0 && <><div className="sn-h">Create</div>

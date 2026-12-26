@@ -316,15 +316,23 @@ function RecordPayment({ tenant, close }: { tenant: string; close: () => void })
 
 function FormFlow({ flow, close }: { flow: Extract<Flow, { type: 'form' }>; close: () => void }) {
   const ui = useUI()
+  const [error, setError] = useState('')
+  const kind = (field: string) => /phone|mobile/i.test(field) ? 'tel' : /email/i.test(field) ? 'email' : /date/i.test(field) ? 'date' : 'text'
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const values = Object.fromEntries([...new FormData(e.currentTarget).entries()].map(([k, v]) => [k, String(v).trim()]))
-    flow.onSubmit?.(values)
-    ui.toast(flow.done); close()
+    // Required fields must contain more than spaces; phone numbers need enough digits.
+    const empty = flow.fields.find((f) => !values[f])
+    if (empty) { setError(`Enter ${empty.toLowerCase()}.`); (e.currentTarget.elements.namedItem(empty) as HTMLInputElement | null)?.focus(); return }
+    const phone = flow.fields.find((f) => kind(f) === 'tel' && (values[f] ?? '').replace(/\D/g, '').length < 7)
+    if (phone) { setError(`Check the ${phone.toLowerCase()} — it needs at least 7 digits.`); return }
+    try { flow.onSubmit?.(values); ui.toast(flow.done); close() }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not save. Try again.') }
   }
   return <Modal title={flow.title} icon={<Plus size={20} />} onClose={close}
     footer={<><button className="ds-btn" onClick={close}>Cancel</button><button className="ds-btn dark" form="generic-form">{flow.submit}</button></>}>
-    <form id="generic-form" className="ds-form" onSubmit={submit}>{flow.fields.map((field, i) => <label key={field} className="ds-label">{field}<input className="ds-input" name={field} required autoFocus={i === 0} /></label>)}</form>
+    <form id="generic-form" className="ds-form" noValidate onSubmit={submit} onInput={() => error && setError('')}>{flow.fields.map((field, i) => <label key={field} className="ds-label">{field}<input className="ds-input" name={field} type={kind(field)} required autoFocus={i === 0} aria-invalid={!!error && error.includes(field.toLowerCase())} /></label>)}
+      {error && <p className="form-error" role="alert">{error}</p>}</form>
   </Modal>
 }
 

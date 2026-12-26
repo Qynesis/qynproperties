@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
+import { ArrowLeft, Camera, Images, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Header } from '../design/kit'
+import { Header, Segmented } from '../design/kit'
 import { useSession } from '../session/session'
 import { countries } from '../session/workspaces'
 import { localDate } from './stays'
 import { buildShift, performanceFor, scenarios, type Scenario } from './shift'
+import { roomCounts } from './occupancy'
+import { CameraWall, camerasFor, RoomCountBar, RoomMediaModal } from './RoomMedia'
+import type { RoomRow } from './roomBoard'
 import './simulation.css'
+
+const views = ['Rooms', 'Cameras'] as const
+const drawn = { Available:'Ready', Occupied:'Occupied', Arrivals:'Reserved', Cleaning:'Cleaning', Blocked:'Blocked' } as const
+const shown = { Available:'Available', Occupied:'Occupied', Arrivals:'Arriving', Cleaning:'Cleaning', Blocked:'Blocked' } as const
 
 function Suite({state}:{state:string}) {
   return <svg viewBox="0 0 120 65" aria-hidden="true">
@@ -41,6 +48,11 @@ export default function Simulation() {
   const frame = frames[step]!
   const { desk } = frame
   const metrics = performanceFor(desk)
+  const counts = roomCounts(desk,today)
+  const cams = useMemo(()=>camerasFor(counts.rows),[counts.rows])
+  const [view,setView] = useState<typeof views[number]>('Rooms')
+  const [open,setOpen] = useState<{number:string,tab?:'Photos'|'Video tour'|'Camera'}>()
+  const opened = open && counts.rows.find(r=>r.room.number===open.number)
   const money = (value:number)=> countries[profile.country].currency+' '+value.toLocaleString('en-US',{maximumFractionDigits:2})
   useEffect(()=>{
     if (!playing) return
@@ -50,30 +62,34 @@ export default function Simulation() {
   },[playing,step,speed,last])
   function jump(i:number){ play(false); seek(i) }
   return <div className="ds-page sim-hotel">
-    <Header eyebrow="Practice mode" title="Hotel shift simulation" description="Practice with 12 sample rooms. Your reservations and invoices stay unchanged."
+    <Header eyebrow="Practice mode" title="Hotel shift simulation" description="Practice with 12 sample rooms. Click a room for its photos, video tour and corridor camera. Your reservations and invoices stay unchanged."
       actions={<Link to="/hotel/front-desk" className="ds-btn"><ArrowLeft size={16}/> Front desk</Link>}/>
     <div className="sim-controls">
       {scenarios.map(s=><button key={s} className="ds-btn" aria-pressed={s===scenario} onClick={()=>{jump(0);choose(s)}}>{s}</button>)}
     </div>
     <div className="sim-board">
       <div className="sim-view" data-evening={frame.time>='16:00'}>
-        <div className="sim-time"><strong>{frame.time}</strong><span>{scenario} · {today}</span></div>
-        <div className="sim-building">
-          {[...desk.rooms].sort((a,b)=>b.number[0]!.localeCompare(a.number[0]!)).map(r=>{
-            const stay = desk.stays.find(s=>s.room===r.number && (s.status==='In house'||s.status==='Reserved' && s.start===today))
-            const state = r.state!=='Ready'?r.state:stay?.status==='In house'?'Occupied':stay?'Reserved':'Ready'
-            return <div className="sim-suite" data-state={state} data-focus={frame.room===r.number} key={r.number}>
-              <Suite state={state}/><div><b>{r.number}</b><span>{state}</span></div>
-            </div>
+        <div className="sim-time"><strong>{frame.time}</strong><span>{scenario} · {today}</span>
+          <span className="sim-view-pick"><Segmented items={views} value={view} onChange={v=>setView(v as typeof view)} label="Simulation view"/></span></div>
+        {view==='Rooms' ? <div className="sim-building">
+          {[...counts.rows].sort((a,b)=>b.room.number[0]!.localeCompare(a.room.number[0]!)||a.room.number.localeCompare(b.room.number,'en',{numeric:true})).map((row:RoomRow)=>{
+            const r = row.room
+            return <button type="button" className="sim-suite" data-state={drawn[row.status]} data-focus={frame.room===r.number} key={r.number}
+              aria-label={`Room ${r.number}, ${shown[row.status]}. Open photos, video and camera`} onClick={()=>setOpen({number:r.number})}>
+              <Suite state={drawn[row.status]}/><div><b>{r.number}</b><span>{shown[row.status]}</span></div>
+              <span className="sim-suite-tools" aria-hidden="true"><Images size={13}/><Camera size={13}/></span>
+            </button>
           })}
-        </div>
+        </div> : <CameraWall cams={cams} date={today} time={frame.time} room={frame.room||undefined} message={frame.message}/>}
         <p className="sim-message" key={step}>{frame.message}</p>
       </div>
       <div className="sim-stats">
         <h2>Tonight’s rooms</h2>
         <strong key={metrics.occupancy}>{metrics.occupancy}%</strong>
         <div className="sim-meter"><div style={{width:metrics.occupancy+'%'}}/></div>
-        <small>Occupancy · 11 sellable rooms</small>
+        <small>Occupancy · {counts.by.Occupied} of {counts.sellable} sellable rooms</small>
+        <div className="sim-free"><b>{counts.free}</b> available now<span>·</span><b>{counts.by.Occupied}</b> occupied</div>
+        <RoomCountBar by={counts.by} total={counts.total}/>
         <dl>
           <dt>Room revenue</dt><dd>{money(metrics.revenue)}</dd>
           <dt>Average daily rate</dt><dd>{money(metrics.adr)}</dd>
@@ -94,5 +110,6 @@ export default function Simulation() {
       </div>
       <input type="range" aria-label="Shift event" min={0} max={last} value={step} onChange={e=>jump(+e.target.value)}/>
     </section>
+    {opened && <RoomMediaModal ws={profile.id} row={opened} cams={cams} date={today} time={frame.time} money={money} initial={open?.tab} onClose={()=>setOpen(undefined)}/>}
   </div>
 }

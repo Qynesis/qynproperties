@@ -6,6 +6,7 @@ import {
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Header, Modal, Pill, Segmented, Summary, taka, useUI } from '../kit'
 import { IsoTwin } from '../IsoTwin'
+import { ZoomStage } from '../ZoomStage'
 import {
   applyOverrides, conditionColor, conditions, detailsFor, flatFeatures, floorNames, months, plazaFloorsIso, plazaUnits, readOverrides, roomsTemplate, roomTypes,
   shopFeatures, writeOverrides, type Condition, type Layer, type PlazaUnit, type Room, type RoomType, type UnitDetails, type UnitOverride,
@@ -107,7 +108,9 @@ export function BuildingTwin() {
             })}
           </nav>
           <div className="ds-twin-stage">
-            <IsoTwin key={`${seed}-${floor}`} floors={model} gap={floor === null ? (explode ? 74 : 26) : 0} rotation={rotation} selected={selected.id} onSelect={setSelectedId} />
+            <ZoomStage className="tw-zoom" resetKey={`${floor}-${rotation}-${explode}`} focus={selected.id}>
+              <IsoTwin key={`${seed}-${floor}`} floors={model} gap={floor === null ? (explode ? 74 : 26) : 0} rotation={rotation} selected={selected.id} onSelect={setSelectedId} />
+            </ZoomStage>
             <div className="ds-legend">{layer === 'Occupancy' ? <><span><i className="sw occupied" />Occupied · paid</span><span><i className="sw vacant" />Vacant</span><span><i className="sw reserved" />Reserved</span><span><i className="sw unpaid" />Not paid</span><span><i className="sw maint" />Maintenance</span></>
               : layer === 'Rent status' ? <><span><i className="sw paidg" />Paid</span><span><i className="sw unpaid" />Not paid</span><span><i className="sw soon" />Booking</span></>
                 : layer === 'Lease expiry' ? <><span><i className="sw unpaid" />≤ 2 months</span><span><i className="sw amber" />≤ 6 months</span><span><i className="sw occupied" />Later</span></>

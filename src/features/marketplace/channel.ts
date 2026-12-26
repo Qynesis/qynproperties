@@ -86,6 +86,21 @@ function read(): Store {
   try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* demo still works in memory */ }
   return s
 }
+/**
+ * Read-only snapshot for getters. Parsing the whole store on every call made lists slow (every
+ * listing card asked several times), so the parsed copy is reused until the stored text changes.
+ * Writers always use read(), which parses a fresh copy, so the snapshot is never mutated.
+ */
+let snapshot: { raw: string | null; store: Store } | null = null
+function view(): Store {
+  let raw: string | null = null
+  try { raw = localStorage.getItem(KEY) } catch { /* storage blocked */ }
+  if (snapshot && raw !== null && snapshot.raw === raw) return snapshot.store
+  const store = read()
+  try { raw = localStorage.getItem(KEY) } catch { /* storage blocked */ }
+  snapshot = { raw, store }
+  return store
+}
 export function onChannelChange(fn: () => void) {
   window.addEventListener(EVENT, fn); window.addEventListener('storage', fn)
   return () => { window.removeEventListener(EVENT, fn); window.removeEventListener('storage', fn) }
@@ -95,11 +110,11 @@ const uid = () => Math.random().toString(36).slice(2, 10)
 function nextRef(s: Store) { s.seq += 1; return `MK-${new Date().getFullYear()}-${String(s.seq).padStart(4, '0')}` }
 
 // ---------- reads ----------
-export function listingsOf(ws?: string) { return read().listings.filter((l) => !ws || l.ws === ws) }
-export function ordersOf(ws?: string) { return read().orders.filter((o) => !ws || o.ws === ws).sort((a, b) => b.created.localeCompare(a.created)) }
-export function listingById(id: string) { return read().listings.find((l) => l.id === id) }
+export function listingsOf(ws?: string) { return view().listings.filter((l) => !ws || l.ws === ws) }
+export function ordersOf(ws?: string) { return view().orders.filter((o) => !ws || o.ws === ws).sort((a, b) => b.created.localeCompare(a.created)) }
+export function listingById(id: string) { return view().listings.find((l) => l.id === id) }
 export function connectionOf(ws: string): Connection {
-  return { connected: true, autoConfirm: false, responseHours: 4, notify: workspaceOf(ws)?.email ?? '', ...read().connections[ws] }
+  return { connected: true, autoConfirm: false, responseHours: 4, notify: workspaceOf(ws)?.email ?? '', ...view().connections[ws] }
 }
 /** Why a workspace's listings are not reaching the public marketplace, if they aren't. */
 export function blockedReason(ws: string): string | null {
@@ -134,7 +149,7 @@ export function asMarketItem(l: ChannelListing): MarketItem {
   }
 }
 export function publicListings(): MarketItem[] {
-  try { return read().listings.filter(isPublic).map(asMarketItem) } catch { return [] }
+  try { return view().listings.filter(isPublic).map(asMarketItem) } catch { return [] }
 }
 /** For the marketplace date search: does a hotel listing still have a free room? */
 export function openFor(item: MarketItem, start: string, end: string) {
